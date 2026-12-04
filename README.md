@@ -1,34 +1,38 @@
 # Ankh-Morpork City Watch Backend
 
-Backend REST para gestionar usuarios, casos, agentes y libros del universo de la City Watch. El proyecto está orientado a practicar backend con Node.js, Express, MongoDB/MongoAtlas y autenticación JWT.
+[¿Quieres leer este README en español?](./README.es.md)
 
-## Qué incluye
+REST API for managing users, cases, agents, and books in the world of the City Watch. This project explores backend development with Node.js, Express, MongoDB/MongoDB Atlas, and JWT authentication.
 
-- API REST con Express.
-- Base de datos MongoDB/MongoAtlas con Mongoose.
-- Autenticación JWT y permisos por rol.
-- Gestión de usuarios con imagen de perfil.
-- Subida de imágenes a Cloudinary.
-- Relaciones entre `User`, `Case`, `Agent` y `Book`.
-- Seeds para generar datos iniciales.
-- Documentación técnica y de requisitos separada por temas.
+## Features
 
-## Requisitos
+- REST API built with Express.
+- MongoDB/MongoDB Atlas database with Mongoose.
+- JWT authentication and role-based permissions.
+- User management with profile images.
+- Image uploads to Cloudinary.
+- Relationships between `User`, `Case`, `Agent`, and `Book` entities.
+- Password changes and recovery emails sent with Nodemailer.
+- Seed scripts for generating initial data.
+- A basic companion frontend for manually testing the API.
+- Technical and requirements documentation organized by topic.
+
+## Requirements
 
 - Node.js
 - npm
-- MongoDB/MongoAtlas
-- Cuenta Cloudinary
+- MongoDB/MongoDB Atlas
+- Cloudinary account
 
-## Inicio rápido
+## Quick Start
 
-1. Instala dependencias:
+1. Install dependencies:
 
 ```bash
 npm install
 ```
 
-2. Crea un archivo `.env` a partir de `.env.example`:
+2. Create a `.env` file based on `.env.example`:
 
 ```env
 DB_URL=mongodb+srv://...
@@ -42,85 +46,85 @@ CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 ```
 
-3. Ejecuta el servidor en modo desarrollo:
+3. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-4. La API estará disponible en:
+4. The API will be available at:
 
 ```text
 http://localhost:3000
 ```
 
-Base de la API:
+API base path:
 
 ```text
 /api/v1
 ```
 
-## Stack técnico
+## Tech Stack
 
-- [Node.js](https://nodejs.org/) — entorno de ejecución del backend.
-- [Express](https://expressjs.com/) — servidor HTTP y rutas de la API.
-- [MongoDB / MongoAtlas](https://www.mongodb.com/atlas) — base de datos principal.
-- [Mongoose](https://mongoosejs.com/) — modelado y consultas con MongoDB.
-- [JWT](https://jwt.io/) — autenticación y autorización basada en tokens.
-- [bcrypt](https://github.com/kelektiv/node.bcrypt.js) — hash y comparación segura de contraseñas.
-- [Cloudinary](https://cloudinary.com/) — almacenamiento y gestión de imágenes.
-- [Multer](https://github.com/expressjs/multer) — manejo de archivos multipart/form-data.
-- [Multer Storage Cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — integración de subida de archivos con Cloudinary.
-- [Nodemailer](https://nodemailer.com/) — envío de emails para recuperación de contraseña.
-- [Insomnia](https://insomnia.rest/) — pruebas manuales de la API.
+- [Node.js](https://nodejs.org/) — backend JavaScript runtime.
+- [Express](https://expressjs.com/) — HTTP server and API routing.
+- [MongoDB / MongoDB Atlas](https://www.mongodb.com/atlas) — primary database.
+- [Mongoose](https://mongoosejs.com/) — MongoDB data modeling and queries.
+- [JWT](https://jwt.io/) — token-based authentication and authorization.
+- [bcrypt](https://github.com/kelektiv/node.bcrypt.js) — secure password hashing and comparison.
+- [Cloudinary](https://cloudinary.com/) — image storage and management.
+- [Multer](https://github.com/expressjs/multer) — multipart/form-data file handling.
+- [Multer Storage Cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — Cloudinary integration for uploaded files.
+- [Nodemailer](https://nodemailer.com/) — email delivery for password recovery.
+- [Insomnia](https://insomnia.rest/) — manual API testing.
 
-### Dependencias del proyecto
+### Project Dependencies
 
-- [express](https://expressjs.com/) — framework para la API REST.
-- [mongoose](https://mongoosejs.com/) — ODM para MongoDB.
-- [jsonwebtoken](https://www.npmjs.com/package/jsonwebtoken) — generación y validación de tokens JWT.
-- [bcrypt](https://www.npmjs.com/package/bcrypt) — encriptación de contraseñas.
-- [dotenv](https://github.com/motdotla/dotenv) — carga de variables de entorno.
-- [cloudinary](https://cloudinary.com/) — gestión de imágenes.
-- [multer](https://github.com/expressjs/multer) — subida de archivos.
-- [multer-storage-cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — almacenamiento de archivos subidos en Cloudinary.
-- [nodemailer](https://nodemailer.com/) — envío de correos.
+- [express](https://expressjs.com/) — REST API framework.
+- [mongoose](https://mongoosejs.com/) — MongoDB object modeling library.
+- [jsonwebtoken](https://www.npmjs.com/package/jsonwebtoken) — JWT creation and validation.
+- [bcrypt](https://www.npmjs.com/package/bcrypt) — password hashing.
+- [dotenv](https://github.com/motdotla/dotenv) — environment variable loading.
+- [cloudinary](https://cloudinary.com/) — image management.
+- [multer](https://github.com/expressjs/multer) — file uploads.
+- [multer-storage-cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — stores uploaded files in Cloudinary.
+- [nodemailer](https://nodemailer.com/) — email delivery.
 
-### Dependencias de desarrollo
+### Development Dependencies
 
-- [nodemon](https://nodemon.io/) — reinicio automático del servidor durante el desarrollo.
+- [nodemon](https://nodemon.io/) — automatically restarts the server during development.
 
-## Scripts útiles
+## Useful Scripts
 
 ```bash
 npm run dev
 npm run seed
 ```
 
-- `npm run dev`: ejecuta el servidor en desarrollo.
-- `npm run seed`: crea datos iniciales para las colecciones semilladas. El proyecto incluye seeds para `Agent` y `Case`; antes de ejecutarlas debe existir un usuario admin en MongoAtlas.
+- `npm run dev` starts the development server.
+- `npm run seed` creates initial data for seeded collections. The project includes seeds for `Agent` and `Case`. An admin user must exist in MongoDB Atlas before running them.
 
-## Seeds
+## Seed Data
 
-El proyecto incluye seeds para `Agent` y `Case`.
+The project includes seed scripts for `Agent` and `Case`.
 
-Antes de ejecutarlas debe existir un usuario admin en MongoAtlas. El primer administrador se crea registrando un usuario normal y cambiando manualmente su `role` a `"admin"`.
+An admin user must exist in MongoDB Atlas before running the seeds. Create the first admin by registering a regular user and manually changing its `role` to `"admin"`.
 
 ```bash
 npm run seed
 ```
 
-## Documentación del proyecto
+## Project Documentation
 
-- [docs/justificacion-requisitos.md](docs/justificacion-requisitos.md) — Requisitos del proyecto y cumplimiento.
-- [docs/dev-notes.md](docs/dev-notes.md) — Decisiones técnicas, reglas de negocio y notas de implementación.
-- [docs/autenticacion-y-passwords.md](docs/autenticacion-y-passwords.md) — Flujo de login, JWT y recuperación de contraseña.
-- [docs/pruebas-manuales-insomnia.md](docs/pruebas-manuales-insomnia.md) — Guía de pruebas manuales con Insomnia.
-- [docs/cambios-feedback.md](docs/cambios-feedback.md) — Correcciones aplicadas tras el feedback del proyecto.
-- [docs/README.md](docs/README.md) — Índice de documentación del proyecto.
+- [Requirements rationale](docs/justificacion-requisitos.md) — project requirements and how they are met.
+- [Development notes](docs/dev-notes.md) — technical decisions, business rules, and implementation notes.
+- [Authentication and passwords](docs/autenticacion-y-passwords.md) — login, JWT, and password recovery flows.
+- [Insomnia manual testing guide](docs/pruebas-manuales-insomnia.md) — instructions for manually testing the API.
+- [Changes after feedback](docs/cambios-feedback.md) — updates made in response to project feedback.
+- [Documentation index](docs/README.md) — index of project documentation.
 
-## Notas de entrega
+## Delivery Notes
 
-- `.env` debe mantenerse fuera del repositorio.
-- El proyecto debe publicarse en GitHub antes de la entrega.
-- Las credenciales reales de base de datos, JWT y Cloudinary deben compartirse de forma privada cuando sea necesario.
+- Keep `.env` out of the repository.
+- Publish the project on GitHub before submission.
+- Share real database, JWT, and Cloudinary credentials privately when needed.
