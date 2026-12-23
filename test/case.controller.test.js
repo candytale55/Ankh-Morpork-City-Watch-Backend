@@ -14,9 +14,13 @@ const caseModel = {
 
 require.cache[caseModelPath] = { exports: caseModel };
 require.cache[agentModelPath] = { exports: {} };
-require.cache[userModelPath] = { exports: {} };
+const userModel = {
+  findById: async () => null,
+  findByIdAndUpdate: () => null
+};
+require.cache[userModelPath] = { exports: userModel };
 
-const { updateCase } = require('../src/api/controllers/case.controller');
+const { updateCase, assignCaseToUser, removeCaseFromUser } = require('../src/api/controllers/case.controller');
 
 // Creates the minimal Express response object needed by the controller.
 const createResponse = () => ({
@@ -121,3 +125,36 @@ test('allows an administrator to update a case created by another user', async (
     updateData: { priority: 'high' }
   });
 });
+
+for (const [operation, controller] of [
+  ['$addToSet', assignCaseToUser],
+  ['$pull', removeCaseFromUser]
+]) {
+  test(`case assignment ${operation} preserves the relationship update and excludes password hashes`, async (t) => {
+    t.mock.method(caseModel, 'findById', async () => ({ _id: 'case-id' }));
+    t.mock.method(userModel, 'findById', async () => ({ _id: 'user-id' }));
+    let caseUpdate;
+    let userUpdate;
+    let projection;
+    t.mock.method(caseModel, 'findByIdAndUpdate', (id, data) => {
+      caseUpdate = data;
+      return createUpdatedCaseQuery({ _id: id });
+    });
+    t.mock.method(userModel, 'findByIdAndUpdate', (id, data) => {
+      userUpdate = data;
+      return { select: async (fields) => {
+        projection = fields;
+        return { _id: id };
+      } };
+    });
+
+    const res = createResponse();
+    await controller({ params: { caseId: 'case-id', userId: 'user-id' } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(caseUpdate, { [operation]: { assignedTo: 'user-id' } });
+    assert.deepEqual(userUpdate, { [operation]: { assignedCases: 'case-id' } });
+    assert.equal(projection, '-password');
+    assert.equal(Object.hasOwn(res.body.user, 'password'), false);
+  });
+}
