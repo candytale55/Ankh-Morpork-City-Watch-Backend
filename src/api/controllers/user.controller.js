@@ -361,10 +361,18 @@ const updateUser = async (req, res) => {
             return res.status(404).json("Error: User not found");
         }
 
-        const updateData = { ...req.body };
-        delete updateData.role; // Remove role from the request body to prevent unauthorized role changes
-        delete updateData.assignedCases; // Prevent users from assigning cases to themselves or others (Only Admins can assign cases)
-        delete updateData.password; // Prevent users from changing their password through this endpoint (Password change should be handled separately)
+        // Only public profile fields may be updated here. Roles, passwords,
+        // case assignments and reset tokens have their own dedicated endpoints.
+        const updateData = {};
+        for (const field of ['name', 'email']) {
+            if (Object.hasOwn(req.body, field)) {
+                if (typeof req.body[field] !== 'string') {
+                    await rollbackUploadedUserImage(req.file);
+                    return res.status(400).json(`Error: Invalid ${field}`);
+                }
+                updateData[field] = req.body[field];
+            }
+        }
 
         if (req.file) {
             updateData.image = req.file.path;
@@ -375,6 +383,11 @@ const updateUser = async (req, res) => {
             updateData,
             { new: true, runValidators: true } // Ensure the updated data adheres to the schema
         ).select('-password');
+
+        if (!updatedUser) {
+            await rollbackUploadedUserImage(req.file);
+            return res.status(404).json("Error: User not found");
+        }
 
         if (req.file && currentUser.image && currentUser.image !== updatedUser.image) {
             try {
