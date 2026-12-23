@@ -11,16 +11,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/candytale55/backend-project-the-power.git"
+    "url": "git+https://github.com/candytale55/Ankh-Morpork-City-Watch-Backend.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/candytale55/backend-project-the-power/issues"
+    "url": "https://github.com/candytale55/Ankh-Morpork-City-Watch-Backend/issues"
   },
-  "homepage": "https://github.com/candytale55/backend-project-the-power#readme",
+  "homepage": "https://github.com/candytale55/Ankh-Morpork-City-Watch-Backend#readme",
   "devDependencies": {
     "nodemon": "^3.1.14"
   },
