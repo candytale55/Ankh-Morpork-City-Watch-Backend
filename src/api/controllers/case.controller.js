@@ -77,6 +77,7 @@ const postCase = async (req, res) => {
 
     // Prevent protected relationships from being set during creation.
     delete createData.assignedTo;
+    delete createData.assignedAgents;
     delete createData.createdBy;
 
     // Validate title

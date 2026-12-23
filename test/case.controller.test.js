@@ -6,11 +6,14 @@ const caseModelPath = require.resolve('../src/api/models/Case');
 const agentModelPath = require.resolve('../src/api/models/Agent');
 const userModelPath = require.resolve('../src/api/models/User');
 
-const caseModel = {
-  findById: async () => null,
-  findOne: async () => null,
-  findByIdAndUpdate: () => null
-};
+let createdCaseData;
+function caseModel(data) {
+  createdCaseData = data;
+  this.save = async () => data;
+}
+caseModel.findById = async () => null;
+caseModel.findOne = async () => null;
+caseModel.findByIdAndUpdate = () => null;
 
 require.cache[caseModelPath] = { exports: caseModel };
 require.cache[agentModelPath] = { exports: {} };
@@ -20,7 +23,7 @@ const userModel = {
 };
 require.cache[userModelPath] = { exports: userModel };
 
-const { updateCase, assignCaseToUser, removeCaseFromUser } = require('../src/api/controllers/case.controller');
+const { postCase, updateCase, assignCaseToUser, removeCaseFromUser } = require('../src/api/controllers/case.controller');
 
 // Creates the minimal Express response object needed by the controller.
 const createResponse = () => ({
@@ -156,5 +159,31 @@ for (const [operation, controller] of [
     assert.deepEqual(userUpdate, { [operation]: { assignedCases: 'case-id' } });
     assert.equal(projection, '-password');
     assert.equal(Object.hasOwn(res.body.user, 'password'), false);
+  });
+}
+
+for (const role of ['user', 'admin']) {
+  test(`case creation by ${role} leaves assignments to dedicated admin endpoints`, async (t) => {
+    t.mock.method(caseModel, 'findOne', async () => null);
+    const res = createResponse();
+    await postCase({
+      user: { _id: 'creator-id', role },
+      body: {
+        title: '  New case  ',
+        description: 'Case description',
+        location: 'The Shades',
+        assignedTo: ['user-id'],
+        assignedAgents: ['agent-id'],
+        createdBy: 'other-user'
+      }
+    }, res);
+
+    assert.equal(res.statusCode, 201);
+    assert.deepEqual(createdCaseData, {
+      title: 'New case',
+      description: 'Case description',
+      location: 'The Shades',
+      createdBy: 'creator-id'
+    });
   });
 }
