@@ -19,7 +19,7 @@ REST API for managing users, cases, agents, and books in the world of the City W
 
 ## Requirements
 
-- Node.js
+- Node.js 20.19.0 or later (required by the locked Mongoose version)
 - npm
 - MongoDB/MongoDB Atlas
 - Cloudinary account
@@ -29,22 +29,12 @@ REST API for managing users, cases, agents, and books in the world of the City W
 1. Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 2. Create a `.env` file based on `.env.example`:
 
-```env
-DB_URL=mongodb+srv://...
-PORT=3000
-APP_URL=http://localhost:3000
-
-JWT_SECRET=your_secret
-
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-```
+Copy [`.env.example`](./.env.example) to `.env` and replace the required placeholders. The template includes provider references, an option for generating a JWT secret, and optional SMTP settings. Keep SMTP commented out to use Ethereal test emails; a preview link is printed in the terminal.
 
 3. Start the development server:
 
@@ -63,6 +53,8 @@ API base path:
 ```text
 /api/v1
 ```
+
+The companion frontend is served at the root URL. Register with a name, email, password and profile image (multipart/form-data, field `image`). New accounts always have the `user` role.
 
 ## Tech Stack
 
@@ -97,10 +89,14 @@ API base path:
 ## Useful Scripts
 
 ```bash
+npm start
 npm run dev
+npm test
 npm run seed
 ```
 
+- `npm start` starts the server without a file watcher.
+- `npm test` runs the built-in Node.js unit tests with mocked models and services; no live MongoDB or Cloudinary connection is required.
 - `npm run dev` starts the development server.
 - `npm run seed` creates initial data for seeded collections. The project includes seeds for `Agent` and `Case`. An admin user must exist in MongoDB Atlas before running them.
 
@@ -108,7 +104,9 @@ npm run seed
 
 The project includes seed scripts for `Agent` and `Case`.
 
-An admin user must exist in MongoDB Atlas before running the seeds. Create the first admin by registering a regular user and manually changing its `role` to `"admin"`.
+**Warning:** Run seeds only against a disposable development/test database and a dedicated Cloudinary environment. The scripts clear and repopulate the Agent and Case collections and upload agent portraits, overwriting existing assets with matching public IDs. Do not run them against a database with data you need to keep.
+
+Create the first administrator by registering a regular user with the email `admin@example.com` and uploading a profile image (the User model requires one). Then manually change its `role` to `"admin"` in MongoDB Atlas. The case seed looks for that exact email; no administrator is created by the seed.
 
 ```bash
 npm run seed

@@ -182,7 +182,7 @@ const updateBook = async (req, res) => {
 /* ----------------------------------------------------------- */
 
 /**
- * Adds an agent to a book. Any authenticated user can do this.
+ * Adds an agent to a book. Only admins can do this.
  */
 const addAgentToBook = async (req, res) => {
     try {

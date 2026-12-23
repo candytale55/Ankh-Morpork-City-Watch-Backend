@@ -1,5 +1,7 @@
 # Ankh-Morpork City Watch Backend
 
+[Read this README in English](./README.md)
+
 Backend REST para gestionar usuarios, casos, agentes y libros del universo de la City Watch. El proyecto está orientado a practicar backend con Node.js, Express, MongoDB/MongoAtlas y autenticación JWT.
 
 ## Qué incluye
@@ -10,12 +12,14 @@ Backend REST para gestionar usuarios, casos, agentes y libros del universo de la
 - Gestión de usuarios con imagen de perfil.
 - Subida de imágenes a Cloudinary.
 - Relaciones entre `User`, `Case`, `Agent` y `Book`.
+- Cambio de contraseña y recuperación por email con Nodemailer.
 - Seeds para generar datos iniciales.
+- Frontend auxiliar para realizar pruebas manuales de la API.
 - Documentación técnica y de requisitos separada por temas.
 
 ## Requisitos
 
-- Node.js
+- Node.js 20.19.0 o posterior (requisito de la versión de Mongoose del lockfile)
 - npm
 - MongoDB/MongoAtlas
 - Cuenta Cloudinary
@@ -25,22 +29,12 @@ Backend REST para gestionar usuarios, casos, agentes y libros del universo de la
 1. Instala dependencias:
 
 ```bash
-npm install
+npm ci
 ```
 
 2. Crea un archivo `.env` a partir de `.env.example`:
 
-```env
-DB_URL=mongodb+srv://...
-PORT=3000
-APP_URL=http://localhost:3000
-
-JWT_SECRET=your_secret
-
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-```
+Copia [`.env.example`](./.env.example) a `.env` y sustituye los placeholders obligatorios. La plantilla incluye referencias de los proveedores, una opción para generar el secreto JWT y la configuración SMTP opcional. Deja SMTP comentado para usar correos de prueba de Ethereal; el enlace de previsualización se muestra en la terminal.
 
 3. Ejecuta el servidor en modo desarrollo:
 
@@ -59,6 +53,8 @@ Base de la API:
 ```text
 /api/v1
 ```
+
+El frontend auxiliar está disponible en la URL raíz. Registra un usuario con nombre, email, contraseña e imagen de perfil (multipart/form-data, campo `image`). Las cuentas nuevas tienen siempre el rol `user`.
 
 ## Stack técnico
 
@@ -93,10 +89,14 @@ Base de la API:
 ## Scripts útiles
 
 ```bash
+npm start
 npm run dev
+npm test
 npm run seed
 ```
 
+- `npm start`: inicia el servidor sin monitorizar cambios de archivos.
+- `npm test`: ejecuta las pruebas unitarias de Node.js con modelos y servicios simulados; no necesita conexiones reales a MongoDB ni Cloudinary.
 - `npm run dev`: ejecuta el servidor en desarrollo.
 - `npm run seed`: crea datos iniciales para las colecciones semilladas. El proyecto incluye seeds para `Agent` y `Case`; antes de ejecutarlas debe existir un usuario admin en MongoAtlas.
 
@@ -104,7 +104,9 @@ npm run seed
 
 El proyecto incluye seeds para `Agent` y `Case`.
 
-Antes de ejecutarlas debe existir un usuario admin en MongoAtlas. El primer administrador se crea registrando un usuario normal y cambiando manualmente su `role` a `"admin"`.
+**Advertencia:** Ejecuta los seeds únicamente en una base de datos de desarrollo o pruebas desechable y un entorno de Cloudinary dedicado. Los scripts vacían y repueblan las colecciones Agent y Case y suben retratos de agentes, sobrescribiendo los archivos con el mismo identificador público. No los ejecutes sobre una base de datos con información que debas conservar.
+
+Crea el primer administrador registrando un usuario normal con el email `admin@example.com` y subiendo una imagen de perfil (obligatoria en el modelo User). Después, cambia manualmente su `role` a `"admin"` en MongoDB Atlas. El seed de casos busca ese email exacto; no se crea ningún administrador mediante el seed.
 
 ```bash
 npm run seed
