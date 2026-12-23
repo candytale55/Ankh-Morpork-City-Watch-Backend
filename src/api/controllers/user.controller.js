@@ -347,6 +347,7 @@ const updateUser = async (req, res) => {
         const isSameUser = req.user._id.toString() === id;
 
         if (!isAdmin && !isSameUser) {
+            await rollbackUploadedUserImage(req.file);
             return res.status(403).json("Error: Forbidden - Users can only update their own account");
         }
 
