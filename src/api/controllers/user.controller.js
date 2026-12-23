@@ -9,6 +9,9 @@ const { generateToken } = require('../../utils/jwt');
 const { deleteFile } = require('../../utils/deleteFile');
 const { sendResetPasswordEmail } = require('../../utils/sendResetPasswordEmail');
 
+// Use the same email representation for account creation and lookup.
+const normalizeEmail = (email) => typeof email === 'string' ? email.trim().toLowerCase() : '';
+
 
 /* --------------------------------------------------------- */
 
@@ -35,12 +38,7 @@ const register = async (req, res) => {
     try {
 
         // Validate and normalize email before creating the user
-        if (!req.body.email || typeof req.body.email !== "string") {
-            await rollbackUploadedUserImage(req.file);
-            return res.status(400).json("Error: Email is required");
-        }
-
-        const normalizedEmail = req.body.email.trim().toLowerCase();
+        const normalizedEmail = normalizeEmail(req.body.email);
 
         if (!normalizedEmail) {
             await rollbackUploadedUserImage(req.file);
@@ -88,7 +86,12 @@ const register = async (req, res) => {
  */
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { password } = req.body;
+        const email = normalizeEmail(req.body.email);
+        if (!email || typeof password !== 'string' || !password) {
+            return res.status(400).json("Error: Invalid email or password");
+        }
+
         const user = await User.findOne({ email });
 
         if (!user) {
@@ -115,7 +118,7 @@ const login = async (req, res) => {
 const forgotPassword = async (req, res) => {
     try {
 
-        const { email } = req.body;
+        const email = normalizeEmail(req.body.email);
 
         if (!email) {
             return res.status(400).json({
@@ -371,7 +374,11 @@ const updateUser = async (req, res) => {
                     await rollbackUploadedUserImage(req.file);
                     return res.status(400).json(`Error: Invalid ${field}`);
                 }
-                updateData[field] = req.body[field];
+                updateData[field] = field === 'email' ? normalizeEmail(req.body[field]) : req.body[field];
+                if (field === 'email' && !updateData[field]) {
+                    await rollbackUploadedUserImage(req.file);
+                    return res.status(400).json("Error: Email is required");
+                }
             }
         }
 
