@@ -21,28 +21,38 @@ REST API for managing users, cases, agents, and books in the world of the City W
 
 - Node.js 20.19.0 or later (required by the locked Mongoose version)
 - npm
-- MongoDB/MongoDB Atlas
-- Cloudinary account
+- Git
+- Your own [MongoDB Atlas account](https://www.mongodb.com/cloud/atlas/register), cluster, database user and network access configuration. A local MongoDB instance can also be used for development.
+- Your own [Cloudinary account](https://console.cloudinary.com/users/register_free) and API credentials. Image upload, registration and agent seeding depend on this service.
+- Optional: an SMTP account from your email provider for real recovery emails. Without SMTP configuration, Nodemailer creates a temporary Ethereal test account and prints a preview URL (requires network access; no real delivery).
+- Optional: [Insomnia](https://insomnia.rest/download) for API tests. No hosted deployment is required.
 
 ## Quick Start
 
-1. Install dependencies:
+1. Clone the repository and enter its folder:
+
+```bash
+git clone https://github.com/candytale55/Ankh-Morpork-City-Watch-Backend.git
+cd Ankh-Morpork-City-Watch-Backend
+```
+
+2. Install the exact locked dependency tree:
 
 ```bash
 npm ci
 ```
 
-2. Create a `.env` file based on `.env.example`:
+3. Create a `.env` file based on `.env.example`:
 
-Copy [`.env.example`](./.env.example) to `.env` and replace the required placeholders. The template includes provider references, an option for generating a JWT secret, and optional SMTP settings. Keep SMTP commented out to use Ethereal test emails; a preview link is printed in the terminal.
+Copy [`.env.example`](./.env.example) to `.env` and replace the required placeholders. Use the Atlas **Connect > Drivers** connection URI (`DB_URL`), and obtain Cloudinary's cloud name, API key and API secret from its Console Settings > API Keys. Generate your own JWT secret; no third-party JWT account is needed. See the [Atlas connection guide](https://www.mongodb.com/docs/atlas/driver-connection/) and [Cloudinary credential guide](https://cloudinary.com/documentation/finding_your_credentials_tutorial). The template includes provider references, an option for generating a JWT secret, and optional SMTP settings. Keep SMTP commented out to use Ethereal test emails; a preview link is printed in the terminal.
 
-3. Start the development server:
+4. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-4. The API will be available at:
+5. The API will be available at:
 
 ```text
 http://localhost:3000
@@ -125,4 +135,4 @@ npm run seed
 
 - Keep `.env` out of the repository.
 - Publish the project on GitHub before submission.
-- Share real database, JWT, and Cloudinary credentials privately when needed.
+- Configure your own development credentials. Never commit or distribute real database, JWT, Cloudinary or SMTP secrets.
