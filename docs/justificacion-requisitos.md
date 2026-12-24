@@ -44,7 +44,7 @@ Este array representa los casos asignados a cada usuario.
 Cumplido. Aunque el modelo permite los roles `user` y `admin`, el controlador de registro fuerza siempre:
 
 ```js
-newUser.role = 'user';
+role: 'user'
 ```
 
 De este modo, aunque una petición de registro envíe `role: "admin"`, el usuario queda creado como `user`.
@@ -67,7 +67,7 @@ Esto permite distinguir permisos entre usuarios normales y administradores.
 
 ### 8. Subida de ficheros con Cloudinary + eliminación del archivo
 
-Cumplido. El proyecto usa `multer-storage-cloudinary` para gestionar la subida de imágenes y elimina la imagen asociada al borrar el dato.
+Cumplido. El proyecto usa un motor de almacenamiento de Multer conectado directamente al SDK de Cloudinary para gestionar la subida de imágenes y intenta eliminar la imagen asociada al borrar el dato; el borrado de usuario no se bloquea por un fallo de Cloudinary.
 
 Existencias principales:
 
@@ -77,7 +77,7 @@ Existencias principales:
 
 ### 9. README.md con documentación del proyecto
 
-Cumplido. El `README.md` incluye una descripción del proyecto, instalación, dependencias, variables de entorno, autenticación, permisos, seeds y enlaces a documentación adicional.
+Cumplido. El `README.md` incluye la descripción, los requisitos, instalación y configuración, dependencias y seeds, y enlaza las guías de autenticación y permisos.
 
 ### 10. Semilla para una de las colecciones
 
@@ -105,7 +105,7 @@ Cumplido. El rol de usuario está protegido por la lógica del backend:
 - los usuarios se crean como `user`;
 - el primer `admin` se crea manualmente;
 - el admin puede cambiar roles;
-- un usuario normal no puede cambiarse a sí mismo ni a otros usuarios;
+- un usuario normal no puede cambiar su propio rol ni el de otros usuarios; sí puede actualizar su propio perfil;
 - un usuario puede borrar su propia cuenta, pero no la de otros usuarios;
 - un admin puede gestionar cuentas ajenas cuando corresponde.
 
@@ -133,7 +133,7 @@ Para la entrega, el repositorio debe publicarse en GitHub y el archivo `.env` de
 | Mínimo de 2 modelos | `src/api/models/User.js`, `src/api/models/Case.js`, `src/api/models/Agent.js`, `src/api/models/Book.js`. |
 | Dato relacionado mínimo | `Case.createdBy`, `Case.assignedTo`, `Case.assignedAgents` y `User.assignedCases` hacen referencia a otras colecciones. |
 | Array relacionado en User | `src/api/models/User.js` define `assignedCases` como array de referencias a `Case`. |
-| Usuarios creados solo como `user` | `src/api/controllers/user.controller.js` fuerza `newUser.role = 'user'` en el registro. |
+| Usuarios creados solo como `user` | `src/api/controllers/user.controller.js` fuerza `role: 'user'` en el registro. |
 | Primer admin manual | Flujo documentado en `docs/dev-notes.md`; no se crea usuario admin por seed. |
 | Roles + middleware Auth | `src/middlewares/isAuth.js` y `src/middlewares/requireRole.js`; rutas protegidas en `src/api/routes/user.routes.js`. |
 | Cloudinary + eliminación de imagen | `src/middlewares/file.js`, `src/utils/deleteFile.js`, `deleteUser` y lógica de actualización de `User`/`Agent`. |

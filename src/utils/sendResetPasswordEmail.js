@@ -35,9 +35,6 @@ const sendResetPasswordEmail = async (user, resetUrl) => {
             auth: {
                 user: testEmailAccount.user,
                 pass: testEmailAccount.pass
-            },
-            tls: {
-                rejectUnauthorized: false
             }
         });
 

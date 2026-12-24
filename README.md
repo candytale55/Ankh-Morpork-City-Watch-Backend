@@ -21,28 +21,38 @@ REST API for managing users, cases, agents, and books in the world of the City W
 
 - Node.js 20.19.0 or later (required by the locked Mongoose version)
 - npm
-- MongoDB/MongoDB Atlas
-- Cloudinary account
+- Git
+- Your own [MongoDB Atlas account](https://www.mongodb.com/cloud/atlas/register), cluster, database user and network access configuration. A local MongoDB instance can also be used for development.
+- Your own [Cloudinary account](https://console.cloudinary.com/users/register_free) and API credentials. Image upload, registration and agent seeding depend on this service.
+- Optional: an SMTP account from your email provider for real recovery emails. Without SMTP configuration, Nodemailer creates a temporary Ethereal test account and prints a preview URL (requires network access; no real delivery).
+- Optional: [Insomnia](https://insomnia.rest/download) for API tests. No hosted deployment is required.
 
 ## Quick Start
 
-1. Install dependencies:
+1. Clone the repository and enter its folder:
+
+```bash
+git clone https://github.com/candytale55/Ankh-Morpork-City-Watch-Backend.git
+cd Ankh-Morpork-City-Watch-Backend
+```
+
+2. Install the exact locked dependency tree:
 
 ```bash
 npm ci
 ```
 
-2. Create a `.env` file based on `.env.example`:
+3. Create a `.env` file based on `.env.example`:
 
-Copy [`.env.example`](./.env.example) to `.env` and replace the required placeholders. The template includes provider references, an option for generating a JWT secret, and optional SMTP settings. Keep SMTP commented out to use Ethereal test emails; a preview link is printed in the terminal.
+Copy [`.env.example`](./.env.example) to `.env` and replace the required placeholders. Use the Atlas **Connect > Drivers** connection URI (`DB_URL`), and obtain Cloudinary's cloud name, API key and API secret from its Console Settings > API Keys. Generate your own JWT secret; no third-party JWT account is needed. See the [Atlas connection guide](https://www.mongodb.com/docs/atlas/driver-connection/) and [Cloudinary credential guide](https://cloudinary.com/documentation/finding_your_credentials_tutorial). The template includes provider references, an option for generating a JWT secret, and optional SMTP settings. Keep SMTP commented out to use Ethereal test emails; a preview link is printed in the terminal.
 
-3. Start the development server:
+4. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-4. The API will be available at:
+5. The API will be available at:
 
 ```text
 http://localhost:3000
@@ -66,7 +76,7 @@ The companion frontend is served at the root URL. Register with a name, email, p
 - [bcrypt](https://github.com/kelektiv/node.bcrypt.js) — secure password hashing and comparison.
 - [Cloudinary](https://cloudinary.com/) — image storage and management.
 - [Multer](https://github.com/expressjs/multer) — multipart/form-data file handling.
-- [Multer Storage Cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — Cloudinary integration for uploaded files.
+- A small Multer storage engine streams images directly to the Cloudinary SDK.
 - [Nodemailer](https://nodemailer.com/) — email delivery for password recovery.
 - [Insomnia](https://insomnia.rest/) — manual API testing.
 
@@ -79,12 +89,29 @@ The companion frontend is served at the root URL. Register with a name, email, p
 - [dotenv](https://github.com/motdotla/dotenv) — environment variable loading.
 - [cloudinary](https://cloudinary.com/) — image management.
 - [multer](https://github.com/expressjs/multer) — file uploads.
-- [multer-storage-cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — stores uploaded files in Cloudinary.
 - [nodemailer](https://nodemailer.com/) — email delivery.
 
 ### Development Dependencies
 
 - [nodemon](https://nodemon.io/) — automatically restarts the server during development.
+
+### Dependency locking and updates
+
+Direct dependencies are pinned to exact versions in `package.json`; `package-lock.json` records the complete resolved graph (including transitive dependencies and integrity hashes). Use `npm ci` for repeatable installations. The repository's `.npmrc` sets `save-exact=true` for future changes. Pinning prevents unexpected upgrades; it does not prevent newly disclosed vulnerabilities.
+
+To review and update later:
+
+```bash
+npm outdated
+npm audit
+# Example: select a reviewed, compatible version; replace VERSION.
+npm install --save-exact package-name@VERSION
+npm ci
+npm test
+npm audit
+```
+
+For development dependencies use `npm install --save-dev --save-exact package-name@VERSION`. Read release notes (especially major versions), review the lockfile diff, run the Insomnia regression tests with a separate test database and Cloudinary environment, and commit both package files together. Do not apply `npm audit fix --force` blindly. Keep maintenance changes separate from the academic release.
 
 ## Useful Scripts
 
@@ -115,14 +142,14 @@ npm run seed
 ## Project Documentation
 
 - [Requirements rationale](docs/justificacion-requisitos.md) — project requirements and how they are met.
-- [Development notes](docs/dev-notes.md) — technical decisions, business rules, and implementation notes.
-- [Authentication and passwords](docs/autenticacion-y-passwords.md) — login, JWT, and password recovery flows.
-- [Insomnia manual testing guide](docs/pruebas-manuales-insomnia.md) — instructions for manually testing the API.
+- [Development notes](docs/dev-notes.md#english) — technical decisions, business rules, and implementation notes.
+- [Authentication and passwords](docs/autenticacion-y-passwords.md#english) — login, JWT, and password recovery flows.
+- [Insomnia manual testing guide](docs/pruebas-manuales-insomnia.md#english) — manual and automated API testing.
 - [Changes after feedback](docs/cambios-feedback.md) — updates made in response to project feedback.
-- [Documentation index](docs/README.md) — index of project documentation.
+- [Documentation index](docs/README.md#english) — index of project documentation.
 
 ## Delivery Notes
 
 - Keep `.env` out of the repository.
 - Publish the project on GitHub before submission.
-- Share real database, JWT, and Cloudinary credentials privately when needed.
+- Configure your own development credentials. Never commit or distribute real database, JWT, Cloudinary or SMTP secrets.

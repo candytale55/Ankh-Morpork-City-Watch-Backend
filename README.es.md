@@ -21,28 +21,38 @@ Backend REST para gestionar usuarios, casos, agentes y libros del universo de la
 
 - Node.js 20.19.0 o posterior (requisito de la versión de Mongoose del lockfile)
 - npm
-- MongoDB/MongoAtlas
-- Cuenta Cloudinary
+- Git
+- Tu propia [cuenta de MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register), un clúster, un usuario de base de datos y la configuración de acceso de red. También puedes usar MongoDB local para desarrollo.
+- Tu propia [cuenta de Cloudinary](https://console.cloudinary.com/users/register_free) y credenciales de API. La subida de imágenes, el registro y las semillas de agentes dependen de este servicio.
+- Opcional: una cuenta SMTP de tu proveedor de correo para enviar mensajes de recuperación reales. Sin SMTP configurado, Nodemailer crea una cuenta temporal de Ethereal y muestra el enlace de previsualización (requiere acceso a Internet; no hay entrega real).
+- Opcional: [Insomnia](https://insomnia.rest/download) para las pruebas de API. No necesitas desplegar la aplicación.
 
 ## Inicio rápido
 
-1. Instala dependencias:
+1. Clona el repositorio y entra en su carpeta:
+
+```bash
+git clone https://github.com/candytale55/Ankh-Morpork-City-Watch-Backend.git
+cd Ankh-Morpork-City-Watch-Backend
+```
+
+2. Instala el árbol exacto de dependencias del lockfile:
 
 ```bash
 npm ci
 ```
 
-2. Crea un archivo `.env` a partir de `.env.example`:
+3. Crea un archivo `.env` a partir de `.env.example`:
 
-Copia [`.env.example`](./.env.example) a `.env` y sustituye los placeholders obligatorios. La plantilla incluye referencias de los proveedores, una opción para generar el secreto JWT y la configuración SMTP opcional. Deja SMTP comentado para usar correos de prueba de Ethereal; el enlace de previsualización se muestra en la terminal.
+Copia [`.env.example`](./.env.example) a `.env` y sustituye los placeholders obligatorios. Usa la URI de conexión de Atlas en **Connect > Drivers** (`DB_URL`) y obtén el cloud name, API key y API secret de Cloudinary en Console Settings > API Keys. Genera tu propio secreto JWT; no necesitas una cuenta de JWT. Consulta la [guía de conexión de Atlas](https://www.mongodb.com/docs/atlas/driver-connection/) y la [guía de credenciales de Cloudinary](https://cloudinary.com/documentation/finding_your_credentials_tutorial). La plantilla incluye referencias de los proveedores, una opción para generar el secreto JWT y la configuración SMTP opcional. Deja SMTP comentado para usar correos de prueba de Ethereal; el enlace de previsualización se muestra en la terminal.
 
-3. Ejecuta el servidor en modo desarrollo:
+4. Ejecuta el servidor en modo desarrollo:
 
 ```bash
 npm run dev
 ```
 
-4. La API estará disponible en:
+5. La API estará disponible en:
 
 ```text
 http://localhost:3000
@@ -66,7 +76,7 @@ El frontend auxiliar está disponible en la URL raíz. Registra un usuario con n
 - [bcrypt](https://github.com/kelektiv/node.bcrypt.js) — hash y comparación segura de contraseñas.
 - [Cloudinary](https://cloudinary.com/) — almacenamiento y gestión de imágenes.
 - [Multer](https://github.com/expressjs/multer) — manejo de archivos multipart/form-data.
-- [Multer Storage Cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — integración de subida de archivos con Cloudinary.
+- Un motor de almacenamiento de Multer envía las imágenes directamente al SDK de Cloudinary.
 - [Nodemailer](https://nodemailer.com/) — envío de emails para recuperación de contraseña.
 - [Insomnia](https://insomnia.rest/) — pruebas manuales de la API.
 
@@ -79,12 +89,29 @@ El frontend auxiliar está disponible en la URL raíz. Registra un usuario con n
 - [dotenv](https://github.com/motdotla/dotenv) — carga de variables de entorno.
 - [cloudinary](https://cloudinary.com/) — gestión de imágenes.
 - [multer](https://github.com/expressjs/multer) — subida de archivos.
-- [multer-storage-cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — almacenamiento de archivos subidos en Cloudinary.
 - [nodemailer](https://nodemailer.com/) — envío de correos.
 
 ### Dependencias de desarrollo
 
 - [nodemon](https://nodemon.io/) — reinicio automático del servidor durante el desarrollo.
+
+### Versiones fijadas y actualización de dependencias
+
+Las dependencias directas están fijadas a versiones exactas en `package.json`; `package-lock.json` registra todo el árbol resuelto (incluidas las dependencias transitivas y sus hashes de integridad). Usa `npm ci` para instalaciones reproducibles. El archivo `.npmrc` establece `save-exact=true` para futuras modificaciones. Fijar versiones evita actualizaciones inesperadas, pero no evita nuevas vulnerabilidades.
+
+Para revisar y actualizar posteriormente:
+
+```bash
+npm outdated
+npm audit
+# Ejemplo: elige una versión compatible revisada; sustituye VERSION.
+npm install --save-exact package-name@VERSION
+npm ci
+npm test
+npm audit
+```
+
+Para dependencias de desarrollo usa `npm install --save-dev --save-exact package-name@VERSION`. Consulta las notas de publicación (especialmente en versiones mayores), revisa las diferencias del lockfile, ejecuta las pruebas de regresión de Insomnia con una base de datos y un entorno Cloudinary separados para pruebas y registra ambos archivos de paquetes en el mismo commit. No apliques `npm audit fix --force` sin revisar sus consecuencias. Mantén las actualizaciones de mantenimiento separadas del release académico.
 
 ## Scripts útiles
 
@@ -115,14 +142,14 @@ npm run seed
 ## Documentación del proyecto
 
 - [docs/justificacion-requisitos.md](docs/justificacion-requisitos.md) — Requisitos del proyecto y cumplimiento.
-- [docs/dev-notes.md](docs/dev-notes.md) — Decisiones técnicas, reglas de negocio y notas de implementación.
-- [docs/autenticacion-y-passwords.md](docs/autenticacion-y-passwords.md) — Flujo de login, JWT y recuperación de contraseña.
-- [docs/pruebas-manuales-insomnia.md](docs/pruebas-manuales-insomnia.md) — Guía de pruebas manuales con Insomnia.
+- [docs/dev-notes.md](docs/dev-notes.md#español) — Decisiones técnicas, reglas de negocio y notas de implementación.
+- [docs/autenticacion-y-passwords.md](docs/autenticacion-y-passwords.md#español) — Flujo de login, JWT y recuperación de contraseña.
+- [docs/pruebas-manuales-insomnia.md](docs/pruebas-manuales-insomnia.md#español) — Guía de pruebas manuales y automatizadas.
 - [docs/cambios-feedback.md](docs/cambios-feedback.md) — Correcciones aplicadas tras el feedback del proyecto.
-- [docs/README.md](docs/README.md) — Índice de documentación del proyecto.
+- [docs/README.md](docs/README.md#español) — Índice de documentación del proyecto.
 
 ## Notas de entrega
 
 - `.env` debe mantenerse fuera del repositorio.
 - El proyecto debe publicarse en GitHub antes de la entrega.
-- Las credenciales reales de base de datos, JWT y Cloudinary deben compartirse de forma privada cuando sea necesario.
+- Configura tus propias credenciales de desarrollo. Nunca publiques ni distribuyas secretos de la base de datos, JWT, Cloudinary o SMTP.

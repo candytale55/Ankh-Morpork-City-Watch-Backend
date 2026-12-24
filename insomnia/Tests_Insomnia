@@ -6955,6 +6955,5 @@ environments:
     isPrivate: false
   data:
     PORT: http://localhost:3000
-    ADMIN_ID: 6a4b64f80a48855343f2188e
-    WRONG_TOKEN: invalid-token
-    "": ""
+    ADMIN_ID: ""
+    WRONG_TOKEN: invalid_test_token
