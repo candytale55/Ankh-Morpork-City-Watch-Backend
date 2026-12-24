@@ -1,37 +1,37 @@
-# Documentacion del proyecto
+# Project documentation / Documentación del proyecto
 
-Esta carpeta concentra la documentacion funcional, tecnica y de pruebas del backend.
+[English](#english) · [Español](#español)
 
-## Indice de documentos
+## English
 
-- [justificacion-requisitos.md](justificacion-requisitos.md)
-  - Documento de cumplimiento de requisitos escolares.
-  - Mantiene el orden solicitado por la escuela.
-  - Indica donde se implementa cada requisito del proyecto y cómo se cumple en la API.
+[Leer en español](#español)
 
-- [dev-notes.md](dev-notes.md)
-  - Notas tecnicas del proyecto.
-  - Explica decisiones de implementacion, permisos, relaciones de datos, Cloudinary, seeds y consideraciones de arquitectura.
-  - Documenta las decisiones y observaciones tecnicas relevantes para la entrega.
+| Document | Purpose |
+| --- | --- |
+| [Development notes](dev-notes.md#english) | Architecture, roles, relationships, image handling, seeds and historical decisions |
+| [Authentication and passwords](autenticacion-y-passwords.md#english) | JWT, password change and recovery |
+| [Insomnia testing](pruebas-manuales-insomnia.md#english) | Original manual collection, regression suite and cleanup |
+| [Agent debugging record](pruebas/agents-debug-pruebas.md#english) | Historical investigation of apparent duplicates and orphaned images |
+| [School requirements](justificacion-requisitos.md) (Spanish) | Requirements and implementation evidence |
+| [Instructor feedback](cambios-feedback.md) (Spanish) | Teacher feedback and related tests |
+| [Screenshots](shots/) | Illustrations of documented UI flows |
 
-- [autenticacion-y-passwords.md](autenticacion-y-passwords.md)
-  - Explica login y autenticacion mediante JWT.
-  - Documenta el cambio y recuperacion de contraseña.
-  - Describe el uso del token temporal y Nodemailer.
+[Back to the project README](../README.md).
 
-- [pruebas-manuales-insomnia.md](pruebas-manuales-insomnia.md)
-  - Guia para ejecutar las pruebas de la API con Insomnia.
-  - Explica el orden de ejecucion, variables temporales y scripts `After-response`.
-  - Identifica las comprobaciones que todavia requieren revision manual.
+---
 
-- [cambios-feedback.md](cambios-feedback.md)
-  - Resume las correcciones aplicadas tras el feedback.
-  - Enlaza la implementación con las pruebas automatizadas que cubren cada corrección.
+## Español
 
-## Carpetas de apoyo
+[Read in English](#english)
 
-- [shots/](shots)
-  - Capturas del frontend y de los flujos documentados.
+| Documento | Descripción |
+| --- | --- |
+| [Notas de desarrollo](dev-notes.md#español) | Arquitectura, permisos, relaciones, imágenes, seeds y decisiones |
+| [Autenticación y contraseñas](autenticacion-y-passwords.md#español) | JWT, cambio y recuperación |
+| [Pruebas con Insomnia](pruebas-manuales-insomnia.md#español) | Colección manual original, regresión y limpieza |
+| [Registro de depuración de agentes](pruebas/agents-debug-pruebas.md#español) | Investigación histórica de duplicados e imágenes huérfanas |
+| [Justificación de requisitos](justificacion-requisitos.md) | Requisitos escolares y evidencias |
+| [Cambios tras el feedback](cambios-feedback.md) | Correcciones del profesor y pruebas |
+| [Capturas](shots/) | Ilustraciones del frontend y los flujos |
 
-- [pruebas/agents-debug-pruebas.md](pruebas/agents-debug-pruebas.md)
-  - Registro histórico de una sesión temporal de depuración de rutas de agentes.
+[Volver al README en español](../README.es.md).

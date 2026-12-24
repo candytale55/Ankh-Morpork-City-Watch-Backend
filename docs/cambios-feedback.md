@@ -20,3 +20,7 @@ Las pruebas unitarias usan dobles de los modelos y servicios externos para compr
 
 - `test/case.controller.test.js` verifica que un usuario ajeno no pueda actualizar un caso, que su creador pueda modificar solo campos permitidos y que un administrador pueda editar un caso ajeno.
 - `test/user.controller.test.js` verifica que el registro ignore los campos internos enviados por el cliente y que la eliminación de una cuenta limpie sus relaciones aunque falle la eliminación de su imagen en Cloudinary.
+
+## Revisión posterior para el release académico
+
+Estas comprobaciones adicionales no son observaciones nuevas del profesor: amplían las pruebas de regresión de su revisión. `npm test` comprueba también la lista blanca del perfil, la normalización del email, el orden de autorización de subida mediante su middleware, la protección de asignaciones al crear casos y la exclusión de hashes en respuestas de asignación. La colección de regresión de Insomnia complementa estas pruebas unitarias con comprobaciones de API; debe ejecutarse en una base de datos y Cloudinary de pruebas.

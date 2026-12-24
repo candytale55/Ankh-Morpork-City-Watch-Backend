@@ -1,10 +1,107 @@
-# Dev notes
+# Development notes / Notas de desarrollo
+
+[English](#english) · [Español](#español) · [Documentation index](./README.md)
+
+## English
+
+[Leer en español](#español)
+
+These notes explain technical decisions, business rules and implementation. They complement the root README and focused documentation.
+
+### Authentication and roles
+
+`user.controller.js` validates login credentials and signs a JWT containing the user's ID. `isAuth` reads the Bearer token, verifies it, loads the current user from MongoDB and stores it in `req.user`. `requireRole('admin')` then checks the loaded role:
+
+```js
+usersRouter.patch('/:id/role', isAuth, requireRole('admin'), validateObjectId('id'), updateUserRole);
+```
+
+See [Authentication and passwords](./autenticacion-y-passwords.md#english).
+
+### Registration and first administrator
+
+Registration takes only name, normalized email and password from the request, assigns `role: 'user'` and starts `assignedCases: []`. The image URL comes from the uploaded file. Internal properties from clients are ignored. Register the first administrator as a user with `admin@example.com` and a profile image; change its role manually in MongoDB Atlas. No user seed is provided. Email is normalized during registration, login, recovery and profile updates.
+
+### Password management
+
+The general profile update permits only name, email and uploaded image. Password changes use authenticated `PATCH /api/v1/users/me/password`; the current password must be correct. The User pre-save hook checks `isModified('password')` before hashing. Recovery uses `POST /users/forgot-password` and `PATCH /users/reset-password/:token`; only the SHA-256 hash is stored, expiring after one hour. Reset fields use `select: false`. Nodemailer sends the link; Ethereal is used for development when the SMTP settings are incomplete. See the [authentication guide](./autenticacion-y-passwords.md#english).
+
+### Users and Cases relationship
+
+`User.assignedCases` and `Case.assignedTo` are reciprocal references. Admin-only `PUT /api/v1/cases/:caseId/assign/:userId` updates both arrays with:
+
+```js
+{ $addToSet: { assignedTo: userId } }
+{ $addToSet: { assignedCases: caseId } }
+```
+
+This preserves existing assignments and avoids duplicates. The unassign route uses `$pull` on both arrays. General case creation ignores client-supplied `assignedTo`, `assignedAgents` and `createdBy`; the creator comes from the authenticated user. Case updates use an allowlist and require creator or admin access. User profile updates cannot modify case assignments, roles, passwords or recovery fields. Assignment responses exclude password hashes.
+
+### Deletion and relationship cleanup
+
+`deleteUser` allows self-deletion or admin deletion of another account; it deletes the account, pulls its ID from `Case.assignedTo`, then attempts Cloudinary cleanup without blocking the completed database deletion if Cloudinary fails. `deleteCase` removes its ID from `User.assignedCases`. These updates clean the documented assignment arrays, not every possible foreign reference (such as `createdBy`); they are not transactional.
+
+### Cloudinary and image rollback
+
+`file.js` configures Multer for `userPortrait` and `agentPortrait`. Send an image in multipart/form-data as `image`. Before a profile image upload, the route checks ownership or admin access. On successful create/update the controller stores the returned secure URL; on a failed database operation it attempts to roll back the new upload. After a successful replacement it attempts to delete the old image. `deleteFile` extracts the public ID from a Cloudinary URL and calls `cloudinary.uploader.destroy`. External storage cleanup needs manual verification; see the [Insomnia guide](./pruebas-manuales-insomnia.md#english).
+
+### Passwords in responses
+
+Queries that return user profiles or assignment responses use `.select('-password')`; registration/login and auth middleware clear password data before returning profiles. Recovery fields are excluded by default.
+
+### Seeds
+
+`agents.data.js` and `cases.data.js` contain the base datasets. `index.seed.js` connects, runs agents first, then cases so that case references can use the generated IDs. The case seed obtains the manually created admin and attaches `createdBy` and `assignedAgents`. The seeds clear Agent and Case collections and upload agent portraits with overwrite enabled. **Use only a disposable database and dedicated Cloudinary test environment.**
+
+### Agents, Books and Characters
+
+The theme is the [City Watch](https://en.wikipedia.org/wiki/Ankh-Morpork_City_Watch) from Discworld. It made the test scenarios easier to remember. The initial school requirement to create an administrator manually is why application users and fictional agents remain separate. `Agent` represents fictional characters; `User` represents application accounts. The actual MongoDB collections are `users`, `cases`, `agents` and `books`. There is no separate `Characters` model, collection or endpoint. Cases reference agents through `Case.assignedAgents`; books reference them through `Book.agents`.
+
+Agent and book reads are public. Creating, editing and deleting agents/books and adding/removing agent relationships require admin authorization. Case agent assignment routes:
+
+```text
+PUT /api/v1/cases/:caseId/assign-agent/:agentId
+PUT /api/v1/cases/:caseId/unassign-agent/:agentId
+```
+
+### Role and use-case overview
+
+```mermaid
+flowchart LR
+  Guest --> Register[Register as user]
+  User --> Login
+  User --> Profile[Manage own profile]
+  User --> Cases[Create and read cases]
+  User --> Own[Update own cases]
+  Admin --> Login
+  Admin --> Cases
+  Admin --> Assign[Assign users and agents]
+  Admin --> Manage[Manage agents, books, roles and accounts]
+```
+
+### Historical image debugging
+
+During agent CRUD testing an apparent duplicate and an orphaned upload after a failed validation were investigated. The temporary route logger confirmed independent POST, PUT and DELETE calls for the observed run. It has been removed; the permanent image rollback and validation remain. See [agent debug record](./pruebas/agents-debug-pruebas.md#english).
+
+### Final academic checks
+
+- Case title validation, case-insensitive duplicate checks and protected assignments are applied in create/update.
+- `validateObjectId` is used on agent, book and user routes that receive IDs. Case controllers catch conversion errors; malformed IDs generally return 400, valid nonexistent IDs 404 where the controller checks existence.
+- Both book-agent relationship operations require admin.
+- Temporary route debug logging was removed; Cloudinary diagnostics and test-email previews remain.
+- Before a release, verify orphaned images, relation cleanup, malformed/missing IDs, duplicates, login/password change/reset and temporary resource cleanup in an isolated test environment. Unit tests do not certify external services.
+
+---
+
+## Español
+
+[Read in English](#english)
 
 Este archivo recoge las decisiones técnicas, reglas de negocio y notas de implementación del proyecto. Aquí se documenta por qué se hizo cada elección y cómo encaja con los requisitos del backend.
 
 No es un README general ni una guía de usuario; para eso están el README principal y los documentos específicos de cada tema dentro de `docs/`.
 
-## Autenticacion y permisos
+### Autenticacion y permisos
 
 La autenticacion se maneja mediante JWT.
 
@@ -46,7 +143,7 @@ El login, cambio de contraseña y recuperacion de contraseña estan documentados
 
 [autenticacion-y-passwords.md](autenticacion-y-passwords.md)
 
-## Registro y primer admin
+### Registro y primer admin
 
 El registro construye el usuario únicamente con datos públicos y fuerza `role: "user"`:
 
@@ -66,7 +163,7 @@ El primer admin se crea siguiendo el enunciado: se registra como usuario normal 
 
 No se seedean usuarios para evitar sobrescribir o borrar accidentalmente ese primer admin. Las semillas dependen de que exista un admin con el email `admin@example.com`, esperado por `cases.seed.js`. El email se normaliza al registrar, iniciar sesión, recuperar la contraseña y actualizar el perfil.
 
-## Gestion de contraseñas
+### Gestion de contraseñas
 
 La actualizacion normal de un usuario no permite modificar `password`.
 
@@ -115,7 +212,7 @@ La implementacion completa se explica en:
 [autenticacion-y-passwords.md](autenticacion-y-passwords.md)
 
 
-## Relacion entre Users y Cases
+### Relacion entre Users y Cases
 
 El requisito pide que `User` tenga un array con datos relacionados de otra coleccion y que no haya duplicados ni perdida de datos anteriores.
 
@@ -147,15 +244,15 @@ Para evitar que la asignacion se salte desde rutas generales:
 
 La actualizacion de un caso requiere que el usuario autenticado sea su creador o tenga rol `admin`. Las asignaciones de usuarios y agentes siguen usando sus rutas administrativas especificas.
 
-## Limpieza de relaciones
+### Limpieza de relaciones
 
 Cuando se elimina un usuario, `deleteUser` elimina primero el documento, usa `$pull` para quitar su id de `Case.assignedTo` y después intenta eliminar su imagen de Cloudinary. Un fallo de Cloudinary se registra, pero no bloquea el borrado ya realizado en MongoDB.
 
 Cuando se elimina un caso, `deleteCase` usa `$pull` para quitar el id del caso de `User.assignedCases`.
 
-Esto evita referencias rotas en los arrays relacionados.
+Esto elimina las referencias de asignación en los arrays indicados. No constituye una garantía transaccional ni elimina todas las posibles referencias (por ejemplo, `createdBy`).
 
-## Eliminacion de usuarios
+### Eliminacion de usuarios
 
 La ruta de borrado no usa `requireRole('admin')` directamente porque el requisito permite dos casos:
 
@@ -171,7 +268,7 @@ const isSameUser = req.user._id.toString() === id;
 
 Si no es admin ni propietario de la cuenta, responde `403`.
 
-## Cloudinary
+### Cloudinary
 
 El proyecto usa dos configuraciones de subida en `file.js`:
 
@@ -202,7 +299,7 @@ cloudinary.uploader.destroy(...)
 
 Las operaciones relacionadas con Cloudinary tambien se comprueban manualmente durante las pruebas de Insomnia porque el resultado debe verificarse tanto en MongoDB como en el almacenamiento externo.
 
-## Passwords en respuestas
+### Passwords en respuestas
 
 Las respuestas de usuario evitan devolver `password`:
 
@@ -210,7 +307,7 @@ Las respuestas de usuario evitan devolver `password`:
 - En registro y login se limpia `password` antes de responder.
 - `isAuth` limpia `password` antes de guardar el usuario en `req.user`.
 
-## Seeds
+### Seeds
 
 Las semillas se separaron por responsabilidad:
 
@@ -238,7 +335,7 @@ Los casos necesitan ids reales de agentes, por eso `cases.seed.js` se ejecuta de
 
 Asi los documentos cumplen el schema de `Case` al momento de insertarse.
 
-## Agents y Books
+### Agents y Books
 
 El proyecto usa personajes de los libros sobre [la Guardia (City Watch)](https://en.wikipedia.org/wiki/Ankh-Morpork_City_Watch) del universo Discworld de Terry Pratchett.
 
@@ -248,7 +345,7 @@ Lo ideal seria que usuarios y agentes fueran una sola coleccion, pero los requis
 
 Los `Users` representan a los usuarios de la aplicacion y pueden ser asignados a casos.
 
-Los `Agents` representan personajes de la City Watch y se relacionan con los casos mediante `Case.assignedAgents`.
+Los `Agents` representan personajes de la City Watch y se relacionan con los casos mediante `Case.assignedAgents` y con los libros mediante `Book.agents`. No existe una colección, modelo ni endpoint `Characters`; las colecciones reales son `users`, `cases`, `agents` y `books`.
 
 La asignacion y desasignacion de agentes a casos utiliza endpoints dedicados:
 
@@ -266,9 +363,9 @@ requireRole('admin')
 
 `Book` se conserva como material adicional de referencia y relaciona libros con agentes.
 
-La lectura de la lista de libros es publica. Las operaciones principales de creacion, actualizacion y borrado requieren rol admin.
+La lectura de agentes y libros es pública. La creación, actualización, eliminación y asociación de agentes a libros requieren rol admin.
 
-## Esquema (Mermaid)
+### Esquema (Mermaid)
 
 ```mermaid
 flowchart LR
@@ -319,7 +416,7 @@ Lectura rapida:
 
 
 
-## Historial de depuracion de imagenes
+### Historial de depuracion de imagenes
 
 Durante el desarrollo se detectaron problemas en actualizaciones de agentes relacionados con operaciones fallidas y archivos que ya habian sido subidos a Cloudinary.
 
@@ -327,13 +424,13 @@ Como resultado se añadieron mecanismos de rollback para intentar eliminar una i
 
 La documentacion principal describe ahora el comportamiento esperado y no depende de los archivos temporales utilizados durante el proceso de debug.
 
-## Revision final antes de entrega
+### Revision final antes de entrega
 
 Durante la ultima ronda de validacion se revisaron los puntos clave del proyecto y se cerraron los ajustes relevantes en el codigo y en la documentacion tecnica.
 
-### Verificaciones completadas
+#### Verificaciones completadas
 
-#### Creacion y duplicados en cases
+##### Creacion y duplicados en cases
 
 Se reviso la logica de `updateCase` y se aplico la misma politica de validacion que en la creacion:
 
@@ -342,7 +439,7 @@ Se reviso la logica de `updateCase` y se aplico la misma politica de validacion 
 - se evita la duplicacion por comparacion case-insensitive;
 - se bloquea la actualizacion de relaciones protegidas (`assignedTo`, `assignedAgents`, `createdBy`) desde rutas generales.
 
-#### Validacion de IDs
+##### Validacion de IDs
 
 El middleware `validateObjectId` se usa en las rutas de `agents`, `books` y `users` que reciben identificadores. En las rutas de `cases`, los controladores gestionan los errores de conversión de identificadores:
 
@@ -353,7 +450,7 @@ ID valido pero inexistente  -> 404
 
 Esto aplica a las rutas que reciben parámetros de MongoDB.
 
-#### Permisos en la relacion Book-Agent
+##### Permisos en la relacion Book-Agent
 
 La ruta para anadir un agente a un libro quedo protegida con `requireRole('admin')`:
 
@@ -363,13 +460,13 @@ PUT /api/v1/books/:bookId/agents/:agentId
 
 La eliminacion del agente del libro ya requería admin y la regla ahora es consistente entre ambas operaciones.
 
-#### Limpieza de codigo
+##### Limpieza de codigo
 
 Se eliminaron logs temporales de depuracion y comentarios de trabajo en curso que no correspondian al estado final del proyecto.
 
-Esto incluye la limpieza de la depuracion de password reset y de la eliminacion de archivos en Cloudinary.
+Se retiró el middleware temporal de depuración de rutas; siguen existiendo mensajes de diagnóstico de Cloudinary y la previsualización del correo de prueba.
 
-#### Pruebas de cierre
+##### Pruebas de cierre
 
 Antes de cerrar la entrega, conviene verificar lo siguiente:
 
@@ -380,4 +477,4 @@ Antes de cerrar la entrega, conviene verificar lo siguiente:
 - rechazo de duplicados;
 - funcionamiento de login, cambio y recuperacion de contraseña.
 
-La documentacion principal de requisitos puede marcarse como cerrada una vez se complete esta comprobacion final en entorno real y se confirme el resultado de las pruebas de la API.
+La documentación de requisitos describe la implementación, no una certificación de pruebas en servicios externos. La comprobación final con MongoDB, Cloudinary y correo de prueba sigue siendo manual.
