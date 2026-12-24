@@ -76,7 +76,7 @@ The companion frontend is served at the root URL. Register with a name, email, p
 - [bcrypt](https://github.com/kelektiv/node.bcrypt.js) — secure password hashing and comparison.
 - [Cloudinary](https://cloudinary.com/) — image storage and management.
 - [Multer](https://github.com/expressjs/multer) — multipart/form-data file handling.
-- [Multer Storage Cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — Cloudinary integration for uploaded files.
+- A small Multer storage engine streams images directly to the Cloudinary SDK.
 - [Nodemailer](https://nodemailer.com/) — email delivery for password recovery.
 - [Insomnia](https://insomnia.rest/) — manual API testing.
 
@@ -89,12 +89,29 @@ The companion frontend is served at the root URL. Register with a name, email, p
 - [dotenv](https://github.com/motdotla/dotenv) — environment variable loading.
 - [cloudinary](https://cloudinary.com/) — image management.
 - [multer](https://github.com/expressjs/multer) — file uploads.
-- [multer-storage-cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — stores uploaded files in Cloudinary.
 - [nodemailer](https://nodemailer.com/) — email delivery.
 
 ### Development Dependencies
 
 - [nodemon](https://nodemon.io/) — automatically restarts the server during development.
+
+### Dependency locking and updates
+
+Direct dependencies are pinned to exact versions in `package.json`; `package-lock.json` records the complete resolved graph (including transitive dependencies and integrity hashes). Use `npm ci` for repeatable installations. The repository's `.npmrc` sets `save-exact=true` for future changes. Pinning prevents unexpected upgrades; it does not prevent newly disclosed vulnerabilities.
+
+To review and update later:
+
+```bash
+npm outdated
+npm audit
+# Example: select a reviewed, compatible version; replace VERSION.
+npm install --save-exact package-name@VERSION
+npm ci
+npm test
+npm audit
+```
+
+For development dependencies use `npm install --save-dev --save-exact package-name@VERSION`. Read release notes (especially major versions), review the lockfile diff, run the Insomnia regression tests with a separate test database and Cloudinary environment, and commit both package files together. Do not apply `npm audit fix --force` blindly. Keep maintenance changes separate from the academic release.
 
 ## Useful Scripts
 

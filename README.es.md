@@ -76,7 +76,7 @@ El frontend auxiliar está disponible en la URL raíz. Registra un usuario con n
 - [bcrypt](https://github.com/kelektiv/node.bcrypt.js) — hash y comparación segura de contraseñas.
 - [Cloudinary](https://cloudinary.com/) — almacenamiento y gestión de imágenes.
 - [Multer](https://github.com/expressjs/multer) — manejo de archivos multipart/form-data.
-- [Multer Storage Cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — integración de subida de archivos con Cloudinary.
+- Un motor de almacenamiento de Multer envía las imágenes directamente al SDK de Cloudinary.
 - [Nodemailer](https://nodemailer.com/) — envío de emails para recuperación de contraseña.
 - [Insomnia](https://insomnia.rest/) — pruebas manuales de la API.
 
@@ -89,12 +89,29 @@ El frontend auxiliar está disponible en la URL raíz. Registra un usuario con n
 - [dotenv](https://github.com/motdotla/dotenv) — carga de variables de entorno.
 - [cloudinary](https://cloudinary.com/) — gestión de imágenes.
 - [multer](https://github.com/expressjs/multer) — subida de archivos.
-- [multer-storage-cloudinary](https://www.npmjs.com/package/multer-storage-cloudinary) — almacenamiento de archivos subidos en Cloudinary.
 - [nodemailer](https://nodemailer.com/) — envío de correos.
 
 ### Dependencias de desarrollo
 
 - [nodemon](https://nodemon.io/) — reinicio automático del servidor durante el desarrollo.
+
+### Versiones fijadas y actualización de dependencias
+
+Las dependencias directas están fijadas a versiones exactas en `package.json`; `package-lock.json` registra todo el árbol resuelto (incluidas las dependencias transitivas y sus hashes de integridad). Usa `npm ci` para instalaciones reproducibles. El archivo `.npmrc` establece `save-exact=true` para futuras modificaciones. Fijar versiones evita actualizaciones inesperadas, pero no evita nuevas vulnerabilidades.
+
+Para revisar y actualizar posteriormente:
+
+```bash
+npm outdated
+npm audit
+# Ejemplo: elige una versión compatible revisada; sustituye VERSION.
+npm install --save-exact package-name@VERSION
+npm ci
+npm test
+npm audit
+```
+
+Para dependencias de desarrollo usa `npm install --save-dev --save-exact package-name@VERSION`. Consulta las notas de publicación (especialmente en versiones mayores), revisa las diferencias del lockfile, ejecuta las pruebas de regresión de Insomnia con una base de datos y un entorno Cloudinary separados para pruebas y registra ambos archivos de paquetes en el mismo commit. No apliques `npm audit fix --force` sin revisar sus consecuencias. Mantén las actualizaciones de mantenimiento separadas del release académico.
 
 ## Scripts útiles
 

@@ -67,7 +67,7 @@ Esto permite distinguir permisos entre usuarios normales y administradores.
 
 ### 8. Subida de ficheros con Cloudinary + eliminación del archivo
 
-Cumplido. El proyecto usa `multer-storage-cloudinary` para gestionar la subida de imágenes y intenta eliminar la imagen asociada al borrar el dato; el borrado de usuario no se bloquea por un fallo de Cloudinary.
+Cumplido. El proyecto usa un motor de almacenamiento de Multer conectado directamente al SDK de Cloudinary para gestionar la subida de imágenes y intenta eliminar la imagen asociada al borrar el dato; el borrado de usuario no se bloquea por un fallo de Cloudinary.
 
 Existencias principales:
 
