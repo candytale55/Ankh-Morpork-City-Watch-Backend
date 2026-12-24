@@ -15,7 +15,7 @@ The original [Tests_Insomnia](../insomnia/Tests_Insomnia) collection contains th
 1. Clone and configure the app as described in the [README](../README.md); install with `npm ci`, set up a disposable MongoDB Atlas database and dedicated Cloudinary environment, and run `npm run dev`.
 2. Create your own first administrator in Atlas using the email `admin@example.com` and an uploaded image, then manually set its role to admin. The case seed expects this account. Run `npm run seed` only if needed in that disposable environment: it deletes and replaces agent and case data and uploads images.
 3. Import [Tests_Insomnia](../insomnia/Tests_Insomnia) in Insomnia (Insomnia 5 export). Configure a private local environment with `PORT` (default `http://localhost:3000`), `ADMIN_ID` (your test admin's actual ID), and `WRONG_TOKEN=invalid_test_token`. The original fictional test passwords are retained in the request bodies; use only for disposable test accounts. Do not export real credentials, JWTs, IDs or recovery tokens.
-4. Select a local test image for each multipart image request. Portable exports do not include computer-specific paths.
+4. The original academic collection retains the absolute image paths from the school submission. If those paths do not exist on your computer, select an available local test image for each affected multipart request. The separate regression collection does not include machine-specific paths.
 5. Execute the numbered folders in this sequence, not necessarily their physical order in the exported file. Stop if a setup request fails.
 
 | Folder | Coverage |
@@ -141,9 +141,9 @@ No deben conservarse valores reales en el archivo exportado:
 
 ### Imágenes locales
 
-Las solicitudes `multipart/form-data` contienen campos de imagen. Las rutas locales exportadas se han eliminado para hacer portable la colección.
+Las solicitudes `multipart/form-data` contienen campos de imagen. La colección académica original conserva las rutas absolutas de las imágenes tal como se entregaron en la escuela.
 
-Antes de ejecutar una solicitud con imagen, seleccionar manualmente un archivo disponible en el equipo actual.
+Si una ruta no existe en el equipo actual, seleccionar manualmente un archivo disponible antes de ejecutar la solicitud. La colección de regresión independiente no incluye rutas específicas de un equipo.
 
 Las comprobaciones relacionadas con Cloudinary incluyen:
 
