@@ -93,7 +93,7 @@ collection:
                   value: ""
                   description: ""
                   disabled: false
-                  fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_3.jpg
+                  fileName: ""
                   type: file
                 - name: role
                   value: user
@@ -1172,7 +1172,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_1.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: admin
@@ -1236,7 +1236,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_1.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -1299,7 +1299,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_2.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -1515,7 +1515,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_1_Admin.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -1605,7 +1605,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_1.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -1702,7 +1702,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_2.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -1890,7 +1890,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_1_.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -1988,7 +1988,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_1.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -2227,7 +2227,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_3.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -2559,7 +2559,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_2.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -3503,7 +3503,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_3.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -3603,7 +3603,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_1.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -3708,7 +3708,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_2.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -4235,7 +4235,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_3.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -4487,7 +4487,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_2.jpg
+                      fileName: ""
                       type: file
                     - name: role
                       value: user
@@ -4685,7 +4685,7 @@ collection:
                   value: ""
                   description: ""
                   disabled: false
-                  fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\User_2.jpg
+                  fileName: ""
                   type: file
                 - name: role
                   value: user
@@ -4893,7 +4893,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\AE_Pessimal.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -4957,7 +4957,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Downspout.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5021,7 +5021,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Nobby_Nobbs.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5085,7 +5085,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Fred_Colon.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5149,7 +5149,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Dorfl.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5203,7 +5203,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Dorfl.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5267,7 +5267,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Sally_von_Humperdinck_Invisible.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5331,7 +5331,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Downspout.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5443,7 +5443,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Sally_von_Humperdinck.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -5498,7 +5498,7 @@ collection:
                       value: ""
                       description: ""
                       disabled: false
-                      fileName: C:\Users\GabrielaH\OneDrive\Documentos\backend-project-the-power\src\assets\images\Sally_von_Humperdinck_Invisible.jpg
+                      fileName: ""
                       type: file
                 headers:
                   - name: Content-Type
@@ -6955,6 +6955,5 @@ environments:
     isPrivate: false
   data:
     PORT: http://localhost:3000
-    ADMIN_ID: 6a4b64f80a48855343f2188e
-    WRONG_TOKEN: invalid-token
-    "": ""
+    ADMIN_ID: ""
+    WRONG_TOKEN: invalid_test_token
