@@ -1,0 +1,1287 @@
+type: "collection.insomnia.rest/5.0"
+schema_version: "5.1"
+name: "Academic Release — Regression Tests"
+meta:
+  id: "wrk_00000000000000000000000000000020"
+  created: 1798113600000
+  modified: 1798113600000
+  sortKey: 32
+  description: "Isolated tests; execute numbered requests once, in order; configure a private local environment."
+collection:
+  -
+    name: "00 Setup"
+    meta:
+      id: "fld_00000000000000000000000000000021"
+      created: 1798113600000
+      modified: 1798113600000
+      sortKey: 33
+      description: ""
+    children:
+      -
+        url: "{{ PORT }}/api/v1/users/login"
+        name: "01 Login administrator and initialize run"
+        meta:
+          id: "req_00000000000000000000000000000001"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 1
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "email": "admin@example.com",
+              "password": "{{ ADMIN_PASSWORD }}"
+            }
+        headers:
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (insomnia.environment.get("RG_CASE_ID") || insomnia.environment.get("RG_USER_A_ID") || insomnia.environment.get("RG_USER_B_ID")) throw new Error("Previous test resources remain. Run cleanup before starting another run.");
+            const password = insomnia.environment.get("ADMIN_PASSWORD");
+            if (!password || password === "your_admin_password_here") throw new Error("Set ADMIN_PASSWORD in a private local environment.");
+            insomnia.request.body.update({mode: "raw", raw: JSON.stringify({email: "admin@example.com", password})});
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Administrator authenticated", () => { insomnia.expect(b.user?.role === "admin" && typeof b.token === "string" && !!b.user?._id).to.eql(true); });
+            if (b.user?.role !== "admin" || !b.token || !b.user._id) throw new Error("Admin setup failed.");
+            insomnia.environment.set("RG_ADMIN_TOKEN", b.token);
+            insomnia.environment.set("RG_ADMIN_ID", b.user._id);
+            const run = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+            insomnia.environment.set("RG_RUN", run);
+            insomnia.environment.set("RG_PASS", "Regression!" + run + "-9");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/agents/search?name=Samuel%20Vimes"
+        name: "02 Find seeded agent Samuel Vimes"
+        meta:
+          id: "req_00000000000000000000000000000002"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 2
+          description: ""
+          isPrivate: false
+        method: "GET"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Seeded agent exists", () => { insomnia.expect(Array.isArray(b.agents) && b.agents.some(a => a.name === "Samuel Vimes")).to.eql(true); });
+            const a = b.agents?.find(a => a.name === "Samuel Vimes"); if (!a?._id) throw new Error("Seed agent unavailable. Seed only a disposable database."); insomnia.environment.set("RG_AGENT_ID", a._id);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+  -
+    name: "01 User access and protected fields"
+    meta:
+      id: "fld_00000000000000000000000000000022"
+      created: 1798113600000
+      modified: 1798113600000
+      sortKey: 34
+      description: ""
+    children:
+      -
+        url: "{{ PORT }}/api/v1/users/register"
+        name: "03 Register temporary user A with protected fields"
+        meta:
+          id: "req_00000000000000000000000000000003"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 3
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "multipart/form-data"
+          params:
+            -
+              name: "name"
+              value: "Regression {{ RG_RUN }} A"
+              disabled: false
+            -
+              name: "email"
+              value: "  {{ RG_RUN }}-a@EXAMPLE.COM  "
+              disabled: false
+            -
+              name: "password"
+              value: "{{ RG_PASS }}"
+              disabled: false
+            -
+              name: "image"
+              value: ""
+              type: "file"
+              fileName: ""
+              disabled: false
+              description: "Select a local test JPG or PNG before running."
+            -
+              name: "role"
+              value: "admin"
+              disabled: false
+            -
+              name: "assignedCases"
+              value: "{{ RG_ADMIN_ID }}"
+              disabled: false
+            -
+              name: "resetPasswordToken"
+              value: "client-value"
+              disabled: false
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_PASS")) throw new Error("Missing RG_PASS; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_ADMIN_ID")) throw new Error("Missing RG_ADMIN_ID; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 201", () => { insomnia.expect(insomnia.response.code).to.eql(201); });
+            if (insomnia.response.code !== 201) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Only regular user is created", () => { insomnia.expect(b.user?.role === "user" && Array.isArray(b.user.assignedCases) && b.user.assignedCases.length === 0 && !Object.hasOwn(b.user, "password") && !Object.hasOwn(b.user, "resetPasswordToken")).to.eql(true); });
+            insomnia.test("Email normalized", () => { insomnia.expect(b.user?.email === insomnia.environment.get("RG_RUN") + "-a@example.com").to.eql(true); });
+            if (!b.user?._id || b.user.role !== "user" || !b.user.image) throw new Error("Registration did not create an isolated regular user."); insomnia.environment.set("RG_USER_A_ID", b.user._id);
+            insomnia.environment.set("RG_USER_A_IMAGE", b.user.image);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/register"
+        name: "04 Register temporary user B"
+        meta:
+          id: "req_00000000000000000000000000000004"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 4
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "multipart/form-data"
+          params:
+            -
+              name: "name"
+              value: "Regression {{ RG_RUN }} B"
+              disabled: false
+            -
+              name: "email"
+              value: "  {{ RG_RUN }}-b@EXAMPLE.COM  "
+              disabled: false
+            -
+              name: "password"
+              value: "{{ RG_PASS }}"
+              disabled: false
+            -
+              name: "image"
+              value: ""
+              type: "file"
+              fileName: ""
+              disabled: false
+              description: "Select a local test JPG or PNG before running."
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_PASS")) throw new Error("Missing RG_PASS; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_ADMIN_ID")) throw new Error("Missing RG_ADMIN_ID; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 201", () => { insomnia.expect(insomnia.response.code).to.eql(201); });
+            if (insomnia.response.code !== 201) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Only regular user is created", () => { insomnia.expect(b.user?.role === "user" && Array.isArray(b.user.assignedCases) && b.user.assignedCases.length === 0 && !Object.hasOwn(b.user, "password") && !Object.hasOwn(b.user, "resetPasswordToken")).to.eql(true); });
+            insomnia.test("Email normalized", () => { insomnia.expect(b.user?.email === insomnia.environment.get("RG_RUN") + "-b@example.com").to.eql(true); });
+            if (!b.user?._id || b.user.role !== "user" || !b.user.image) throw new Error("Registration did not create an isolated regular user."); insomnia.environment.set("RG_USER_B_ID", b.user._id);
+            insomnia.environment.set("RG_USER_B_IMAGE", b.user.image);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/login"
+        name: "05 Login user A with normalized email"
+        meta:
+          id: "req_00000000000000000000000000000005"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 5
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "email": "  {{ RG_RUN }}-A@EXAMPLE.COM  ",
+              "password": "{{ RG_PASS }}"
+            }
+        headers:
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_PASS")) throw new Error("Missing RG_PASS; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_USER_A_ID")) throw new Error("Missing RG_USER_A_ID; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Correct user and no hash", () => { insomnia.expect(b.user?._id === insomnia.environment.get("RG_USER_A_ID") && typeof b.token === "string" && !Object.hasOwn(b.user, "password")).to.eql(true); });
+            if (b.user?._id !== insomnia.environment.get("RG_USER_A_ID") || !b.token) throw new Error("Unexpected logged-in user."); insomnia.environment.set("RG_USER_A_TOKEN", b.token);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/login"
+        name: "06 Login user B with normalized email"
+        meta:
+          id: "req_00000000000000000000000000000006"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 6
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "email": "{{ RG_RUN }}-b@example.com",
+              "password": "{{ RG_PASS }}"
+            }
+        headers:
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_PASS")) throw new Error("Missing RG_PASS; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_USER_B_ID")) throw new Error("Missing RG_USER_B_ID; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Correct user and no hash", () => { insomnia.expect(b.user?._id === insomnia.environment.get("RG_USER_B_ID") && typeof b.token === "string" && !Object.hasOwn(b.user, "password")).to.eql(true); });
+            if (b.user?._id !== insomnia.environment.get("RG_USER_B_ID") || !b.token) throw new Error("Unexpected logged-in user."); insomnia.environment.set("RG_USER_B_TOKEN", b.token);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/login"
+        name: "07 Reject non-string email at login"
+        meta:
+          id: "req_00000000000000000000000000000007"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 7
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "email": {
+                "$ne": null
+              },
+              "password": "{{ RG_PASS }}"
+            }
+        headers:
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+          afterResponse: |-
+            insomnia.test("HTTP 400", () => { insomnia.expect(insomnia.response.code).to.eql(400); });
+            if (insomnia.response.code !== 400) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/forgot-password"
+        name: "08 Reject non-string email for recovery"
+        meta:
+          id: "req_00000000000000000000000000000008"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 8
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "email": {
+                "$ne": null
+              }
+            }
+        headers:
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+          afterResponse: |-
+            insomnia.test("HTTP 400", () => { insomnia.expect(insomnia.response.code).to.eql(400); });
+            if (insomnia.response.code !== 400) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/{{ RG_USER_A_ID }}"
+        name: "09 Reject role change via general profile route"
+        meta:
+          id: "req_00000000000000000000000000000009"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 9
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "role": "admin"
+            }
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 403", () => { insomnia.expect(insomnia.response.code).to.eql(403); });
+            if (insomnia.response.code !== 403) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/{{ RG_USER_B_ID }}"
+        name: "10 Reject other-user upload BEFORE storage"
+        meta:
+          id: "req_0000000000000000000000000000000a"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 10
+          description: "Select a test image. Verify Cloudinary did not receive another image."
+          isPrivate: false
+        method: "PUT"
+        body:
+          mimeType: "multipart/form-data"
+          params:
+            -
+              name: "image"
+              value: ""
+              type: "file"
+              fileName: ""
+              disabled: false
+              description: "Select a local test JPG or PNG before running."
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 403", () => { insomnia.expect(insomnia.response.code).to.eql(403); });
+            if (insomnia.response.code !== 403) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/{{ RG_USER_A_ID }}"
+        name: "11 Allowlist profile update and normalize email"
+        meta:
+          id: "req_0000000000000000000000000000000b"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 11
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "name": "Regression {{ RG_RUN }} updated",
+              "email": "  {{ RG_RUN }}-UPDATED@EXAMPLE.COM ",
+              "assignedCases": [
+                "{{ RG_ADMIN_ID }}"
+              ],
+              "password": "not-the-current-password",
+              "resetPasswordToken": "client-value",
+              "resetPasswordExpires": "2099-01-01",
+              "image": "https://example.invalid/ignore.jpg",
+              "$set": {
+                "role": "admin"
+              }
+            }
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Only permitted fields changed", () => { insomnia.expect(b.user?.name === "Regression " + insomnia.environment.get("RG_RUN") + " updated" && b.user.email === insomnia.environment.get("RG_RUN") + "-updated@example.com" && b.user.role === "user" && b.user.image === insomnia.environment.get("RG_USER_A_IMAGE") && b.user.assignedCases.length === 0 && !Object.hasOwn(b.user,"password") && !Object.hasOwn(b.user,"resetPasswordToken")).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/login"
+        name: "12 Login user A with normalized email"
+        meta:
+          id: "req_0000000000000000000000000000000c"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 12
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "email": "  {{ RG_RUN }}-UPDATED@EXAMPLE.COM  ",
+              "password": "{{ RG_PASS }}"
+            }
+        headers:
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_PASS")) throw new Error("Missing RG_PASS; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_USER_A_ID")) throw new Error("Missing RG_USER_A_ID; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Correct user and no hash", () => { insomnia.expect(b.user?._id === insomnia.environment.get("RG_USER_A_ID") && typeof b.token === "string" && !Object.hasOwn(b.user, "password")).to.eql(true); });
+            if (b.user?._id !== insomnia.environment.get("RG_USER_A_ID") || !b.token) throw new Error("Unexpected logged-in user."); insomnia.environment.set("RG_USER_A_TOKEN", b.token);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/me"
+        name: "13 Read own profile and verify protected values"
+        meta:
+          id: "req_0000000000000000000000000000000d"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 13
+          description: ""
+          isPrivate: false
+        method: "GET"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Profile persisted without sensitive fields", () => { insomnia.expect(b._id === insomnia.environment.get("RG_USER_A_ID") && b.role === "user" && b.assignedCases.length === 0 && b.image === insomnia.environment.get("RG_USER_A_IMAGE") && (b.password == null) && !Object.hasOwn(b,"resetPasswordToken")).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+  -
+    name: "02 Case permissions and relationships"
+    meta:
+      id: "fld_00000000000000000000000000000023"
+      created: 1798113600000
+      modified: 1798113600000
+      sortKey: 35
+      description: ""
+    children:
+      -
+        url: "{{ PORT }}/api/v1/cases"
+        name: "14 Create case with attempted protected assignments"
+        meta:
+          id: "req_0000000000000000000000000000000e"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 14
+          description: ""
+          isPrivate: false
+        method: "POST"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "title": "Regression {{ RG_RUN }} case",
+              "description": "Academic regression",
+              "location": "Test location",
+              "assignedTo": [
+                "{{ RG_USER_B_ID }}"
+              ],
+              "assignedAgents": [
+                "{{ RG_AGENT_ID }}"
+              ],
+              "createdBy": "{{ RG_USER_B_ID }}"
+            }
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_USER_B_ID")) throw new Error("Missing RG_USER_B_ID; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_AGENT_ID")) throw new Error("Missing RG_AGENT_ID; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 201", () => { insomnia.expect(insomnia.response.code).to.eql(201); });
+            if (insomnia.response.code !== 201) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Server sets creator and ignores assignments", () => { insomnia.expect(b.createdBy === insomnia.environment.get("RG_USER_A_ID") && b.assignedTo.length === 0 && b.assignedAgents.length === 0).to.eql(true); });
+            if (!b._id || b.createdBy !== insomnia.environment.get("RG_USER_A_ID")) throw new Error("Unexpected case owner."); insomnia.environment.set("RG_CASE_ID", b._id);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}"
+        name: "15 Reject edit by another regular user"
+        meta:
+          id: "req_0000000000000000000000000000000f"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 15
+          description: ""
+          isPrivate: false
+        method: "PATCH"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "description": "Not allowed"
+            }
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_B_TOKEN }}"
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_B_TOKEN")) throw new Error("Missing RG_USER_B_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 403", () => { insomnia.expect(insomnia.response.code).to.eql(403); });
+            if (insomnia.response.code !== 403) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}"
+        name: "16 Owner edits only permitted case fields"
+        meta:
+          id: "req_00000000000000000000000000000010"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 16
+          description: ""
+          isPrivate: false
+        method: "PATCH"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "description": "Updated description",
+              "createdBy": "{{ RG_USER_B_ID }}",
+              "assignedTo": [
+                "{{ RG_USER_B_ID }}"
+              ],
+              "assignedAgents": [
+                "{{ RG_AGENT_ID }}"
+              ]
+            }
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Changes limited to allowlist", () => { insomnia.expect(b.description === "Updated description" && b.createdBy === insomnia.environment.get("RG_USER_A_ID") && b.assignedTo.length === 0 && b.assignedAgents.length === 0).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}"
+        name: "17 Admin can edit another user's case"
+        meta:
+          id: "req_00000000000000000000000000000011"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 17
+          description: ""
+          isPrivate: false
+        method: "PATCH"
+        body:
+          mimeType: "application/json"
+          text: |-
+            {
+              "priority": "high"
+            }
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+          -
+            name: "Content-Type"
+            value: "application/json"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Admin edit persisted", () => { insomnia.expect(b.priority === "high" && b.createdBy === insomnia.environment.get("RG_USER_A_ID")).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}/assign/{{ RG_USER_B_ID }}"
+        name: "18 Regular user may not assign user"
+        meta:
+          id: "req_00000000000000000000000000000012"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 18
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 403", () => { insomnia.expect(insomnia.response.code).to.eql(403); });
+            if (insomnia.response.code !== 403) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}/assign/{{ RG_USER_B_ID }}"
+        name: "19 Assign user B and omit password"
+        meta:
+          id: "req_00000000000000000000000000000013"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 19
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Both sides contain exactly one matching reference and no hash", () => { insomnia.expect(ids(b.case.assignedTo).filter(x=>x===insomnia.environment.get("RG_USER_B_ID")).length === 1 && ids(b.user.assignedCases).filter(x=>x===insomnia.environment.get("RG_CASE_ID")).length === 1 && !Object.hasOwn(b.user,"password")).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}/assign/{{ RG_USER_B_ID }}"
+        name: "20 Repeat assignment without duplicates and omit password"
+        meta:
+          id: "req_00000000000000000000000000000014"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 20
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Both sides contain exactly one matching reference and no hash", () => { insomnia.expect(ids(b.case.assignedTo).filter(x=>x===insomnia.environment.get("RG_USER_B_ID")).length === 1 && ids(b.user.assignedCases).filter(x=>x===insomnia.environment.get("RG_CASE_ID")).length === 1 && !Object.hasOwn(b.user,"password")).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/{{ RG_USER_B_ID }}"
+        name: "21 Read user B to confirm stored case relation"
+        meta:
+          id: "req_00000000000000000000000000000015"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 21
+          description: ""
+          isPrivate: false
+        method: "GET"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Persisted assignment", () => { insomnia.expect(ids(b.assignedCases).filter(x=>x===insomnia.environment.get("RG_CASE_ID")).length === 1 && !Object.hasOwn(b,"password")).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}/unassign/{{ RG_USER_B_ID }}"
+        name: "22 Unassign B and omit password"
+        meta:
+          id: "req_00000000000000000000000000000016"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 22
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Both sides unlinked; no hash", () => { insomnia.expect(!ids(b.case.assignedTo).includes(insomnia.environment.get("RG_USER_B_ID")) && !ids(b.user.assignedCases).includes(insomnia.environment.get("RG_CASE_ID")) && !Object.hasOwn(b.user,"password")).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/{{ RG_USER_B_ID }}"
+        name: "23 Read user B after unassignment"
+        meta:
+          id: "req_00000000000000000000000000000017"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 23
+          description: ""
+          isPrivate: false
+        method: "GET"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Persisted user array no longer contains case", () => { insomnia.expect(!ids(b.assignedCases).includes(insomnia.environment.get("RG_CASE_ID"))).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}/assign-agent/{{ RG_AGENT_ID }}"
+        name: "24 Reject normal-user agent assignment"
+        meta:
+          id: "req_00000000000000000000000000000018"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 24
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 403", () => { insomnia.expect(insomnia.response.code).to.eql(403); });
+            if (insomnia.response.code !== 403) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}/assign-agent/{{ RG_AGENT_ID }}"
+        name: "25 Admin assigns agent"
+        meta:
+          id: "req_00000000000000000000000000000019"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 25
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Agent added", () => { insomnia.expect(ids(b.case.assignedAgents).filter(x=>x===insomnia.environment.get("RG_AGENT_ID")).length === 1).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}/unassign-agent/{{ RG_AGENT_ID }}"
+        name: "26 Admin removes agent"
+        meta:
+          id: "req_0000000000000000000000000000001a"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 26
+          description: ""
+          isPrivate: false
+        method: "PUT"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Agent removed", () => { insomnia.expect(!ids(b.case.assignedAgents).includes(insomnia.environment.get("RG_AGENT_ID"))).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}"
+        name: "27 Confirm persisted case and relationships"
+        meta:
+          id: "req_0000000000000000000000000000001b"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 27
+          description: ""
+          isPrivate: false
+        method: "GET"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_USER_A_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_USER_A_TOKEN")) throw new Error("Missing RG_USER_A_TOKEN; stop and run preparation in order.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            insomnia.test("Case remains unassigned", () => { insomnia.expect(b._id === insomnia.environment.get("RG_CASE_ID") && b.description === "Updated description" && b.priority === "high" && b.assignedTo.length === 0 && b.assignedAgents.length === 0).to.eql(true); });
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+  -
+    name: "03 Cleanup — temporary records only"
+    meta:
+      id: "fld_00000000000000000000000000000024"
+      created: 1798113600000
+      modified: 1798113600000
+      sortKey: 36
+      description: ""
+    children:
+      -
+        url: "{{ PORT }}/api/v1/cases/{{ RG_CASE_ID }}"
+        name: "28 Delete only captured temporary case"
+        meta:
+          id: "req_0000000000000000000000000000001c"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 28
+          description: ""
+          isPrivate: false
+        method: "DELETE"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_ADMIN_ID")) throw new Error("Missing RG_ADMIN_ID; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_CASE_ID")) throw new Error("Missing RG_CASE_ID; stop and run preparation in order.");
+            const id=insomnia.environment.get("RG_CASE_ID"); if (!/^[a-f0-9]{24}$/i.test(id)||id===insomnia.environment.get("RG_ADMIN_ID")||id===insomnia.environment.get("RG_AGENT_ID")) throw new Error("Unsafe cleanup ID.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            
+            insomnia.environment.unset("RG_CASE_ID");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/{{ RG_USER_A_ID }}"
+        name: "29 Delete only captured temporary user"
+        meta:
+          id: "req_0000000000000000000000000000001d"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 29
+          description: ""
+          isPrivate: false
+        method: "DELETE"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_ADMIN_ID")) throw new Error("Missing RG_ADMIN_ID; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_USER_A_ID")) throw new Error("Missing RG_USER_A_ID; stop and run preparation in order.");
+            const id=insomnia.environment.get("RG_USER_A_ID"); if (!/^[a-f0-9]{24}$/i.test(id)||id===insomnia.environment.get("RG_ADMIN_ID")||id===insomnia.environment.get("RG_AGENT_ID")) throw new Error("Unsafe cleanup ID.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            
+            insomnia.environment.unset("RG_USER_A_ID");
+            insomnia.environment.unset("RG_USER_A_TOKEN");
+            insomnia.environment.unset("RG_USER_A_IMAGE");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/users/{{ RG_USER_B_ID }}"
+        name: "30 Delete only captured temporary user"
+        meta:
+          id: "req_0000000000000000000000000000001e"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 30
+          description: ""
+          isPrivate: false
+        method: "DELETE"
+        headers:
+          -
+            name: "Authorization"
+            value: "Bearer {{ RG_ADMIN_TOKEN }}"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (!insomnia.environment.get("RG_ADMIN_TOKEN")) throw new Error("Missing RG_ADMIN_TOKEN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_ADMIN_ID")) throw new Error("Missing RG_ADMIN_ID; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_RUN")) throw new Error("Missing RG_RUN; stop and run preparation in order.");
+            if (!insomnia.environment.get("RG_USER_B_ID")) throw new Error("Missing RG_USER_B_ID; stop and run preparation in order.");
+            const id=insomnia.environment.get("RG_USER_B_ID"); if (!/^[a-f0-9]{24}$/i.test(id)||id===insomnia.environment.get("RG_ADMIN_ID")||id===insomnia.environment.get("RG_AGENT_ID")) throw new Error("Unsafe cleanup ID.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            
+            insomnia.environment.unset("RG_USER_B_ID");
+            insomnia.environment.unset("RG_USER_B_TOKEN");
+            insomnia.environment.unset("RG_USER_B_IMAGE");
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+      -
+        url: "{{ PORT }}/api/v1/agents"
+        name: "31 Finish run — clear ephemeral variables"
+        meta:
+          id: "req_0000000000000000000000000000001f"
+          created: 1798113600000
+          modified: 1798113600000
+          sortKey: 31
+          description: ""
+          isPrivate: false
+        method: "GET"
+        scripts:
+          preRequest: |-
+            if (insomnia.environment.get("CONFIRM_TEST_ENV") !== "yes") throw new Error("Use a disposable test database and Cloudinary environment; set CONFIRM_TEST_ENV to yes.");
+            if (["RG_CASE_ID","RG_USER_A_ID","RG_USER_B_ID"].some(k=>insomnia.environment.get(k))) throw new Error("Temporary records still exist; finish cleanup before resetting.");
+          afterResponse: |-
+            insomnia.test("HTTP 200", () => { insomnia.expect(insomnia.response.code).to.eql(200); });
+            if (insomnia.response.code !== 200) throw new Error("Unexpected response; stop the run and review the Tests tab.");
+            const b = insomnia.response.json();
+            const ids = values => (values || []).map(value => String(value?._id || value));
+            
+            for (const k of ["RG_ADMIN_TOKEN","RG_ADMIN_ID","RG_AGENT_ID","RG_RUN","RG_PASS","RG_USER_A_TOKEN","RG_USER_B_TOKEN","RG_USER_A_IMAGE","RG_USER_B_IMAGE"]) insomnia.environment.unset(k);
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: "global"
+          cookies:
+            send: false
+            store: false
+          rebuildPath: true
+environments:
+  name: "Base Environment"
+  meta:
+    id: "env_00000000000000000000000000000025"
+    created: 1798113600000
+    modified: 1798113600000
+    sortKey: 37
+    description: ""
+  data:
+    PORT: "http://localhost:3000"
+    ADMIN_PASSWORD: "your_admin_password_here"
+    CONFIRM_TEST_ENV: "no"
