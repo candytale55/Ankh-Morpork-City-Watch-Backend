@@ -64,7 +64,7 @@ Por tanto, los valores enviados para `role`, `assignedCases` u otros campos inte
 
 El primer admin se crea siguiendo el enunciado: se registra como usuario normal y luego se cambia manualmente su `role` a `"admin"` desde MongoAtlas.
 
-No se seedean usuarios para evitar sobrescribir o borrar accidentalmente ese primer admin. Las semillas dependen de que exista un admin con el email esperado por `cases.seed.js`.
+No se seedean usuarios para evitar sobrescribir o borrar accidentalmente ese primer admin. Las semillas dependen de que exista un admin con el email `admin@example.com`, esperado por `cases.seed.js`. El email se normaliza al registrar, iniciar sesión, recuperar la contraseña y actualizar el perfil.
 
 ## Gestion de contraseñas
 
@@ -141,9 +141,9 @@ El controller `assignCaseToUser` actualiza ambos lados con `$addToSet`:
 
 Para evitar que la asignacion se salte desde rutas generales:
 
-- `postCase` elimina `assignedTo` y `createdBy` del body.
+- `postCase` elimina `assignedTo`, `assignedAgents` y `createdBy` del body; establece el creador a partir del usuario autenticado.
 - `updateCase` permite solo campos editables mediante una lista blanca; no permite modificar `assignedTo`, `assignedAgents` ni `createdBy`.
-- `updateUser` elimina `assignedCases` del body.
+- `updateUser` usa una lista blanca: solo permite modificar `name`, `email` y la imagen procedente de una subida de archivo. Los roles, contraseñas y asignaciones tienen endpoints específicos. Las respuestas de asignación y desasignación de casos excluyen el hash de contraseña del usuario.
 
 La actualizacion de un caso requiere que el usuario autenticado sea su creador o tenga rol `admin`. Las asignaciones de usuarios y agentes siguen usando sus rutas administrativas especificas.
 
@@ -188,6 +188,8 @@ Por tanto, en `multipart/form-data` el archivo debe enviarse con ese nombre.
 
 Cuando se crea un `User` o `Agent`, la URL proporcionada por Cloudinary se guarda en el campo `image` del documento.
 
+La ruta de actualización de usuarios comprueba que el solicitante sea el propietario de la cuenta o un administrador antes de ejecutar Multer.
+
 Cuando una operacion falla despues de haber subido una imagen nueva, los controllers utilizan funciones de rollback para intentar eliminar de Cloudinary ese archivo y evitar imagenes huerfanas.
 
 Al actualizar una imagen de usuario o agente, la nueva URL debe quedar almacenada en MongoDB y la imagen anterior debe eliminarse despues de que la actualizacion haya terminado correctamente.
@@ -217,6 +219,8 @@ Las semillas se separaron por responsabilidad:
 - `agents.seed.js` limpia e inserta agentes.
 - `cases.seed.js` busca el admin y agentes ya insertados para construir relaciones.
 - `index.seed.js` conecta a MongoDB y ejecuta las semillas en orden.
+
+**Advertencia:** los seeds vacían las colecciones `Agent` y `Case` y suben los retratos a Cloudinary con `overwrite: true`. Utiliza exclusivamente una base de datos desechable y un entorno de Cloudinary de pruebas.
 
 El orden es importante:
 
@@ -336,7 +340,7 @@ Se reviso la logica de `updateCase` y se aplico la misma politica de validacion 
 - se valida que `title` sea un string;
 - se normaliza el texto antes de guardarlo;
 - se evita la duplicacion por comparacion case-insensitive;
-- se bloquea la actualizacion de relaciones protegidas (`assignedTo`, `createdBy`) desde rutas generales.
+- se bloquea la actualizacion de relaciones protegidas (`assignedTo`, `assignedAgents`, `createdBy`) desde rutas generales.
 
 #### Validacion de IDs
 

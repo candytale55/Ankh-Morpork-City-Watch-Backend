@@ -41,7 +41,7 @@ const deleteFile = async () => {
 require.cache[deleteFilePath] = { exports: { deleteFile } };
 require.cache[emailPath] = { exports: { sendResetPasswordEmail: async () => {} } };
 
-const { register, deleteUser } = require('../src/api/controllers/user.controller');
+const { register, deleteUser, updateUser, login, forgotPassword } = require('../src/api/controllers/user.controller');
 
 // Creates the minimal Express response object needed by the controller.
 const createResponse = () => ({
@@ -111,4 +111,86 @@ test('deletes the account and unlinks cases when Cloudinary cleanup fails', asyn
         shouldFailImageDeletion = false;
         console.warn = originalWarn;
     }
+});
+
+// Profile edits must not bypass the dedicated role, password or assignment routes.
+test('updates only public profile fields and the uploaded image', async (t) => {
+    let receivedUpdate;
+    t.mock.method(User, 'findById', () => ({
+        select: async () => ({ image: 'old-image' })
+    }));
+    User.findByIdAndUpdate = (id, data, options) => {
+        receivedUpdate = { id, data, options };
+        return { select: async () => ({ _id: id, ...data }) };
+    };
+    t.after(() => { delete User.findByIdAndUpdate; });
+
+    const res = createResponse();
+    await updateUser({
+        params: { id: 'user-id' },
+        user: { _id: 'user-id', role: 'user' },
+        body: {
+            name: 'Updated name',
+            email: ' User@Example.com ',
+            password: 'unsafe',
+            assignedCases: ['case-id'],
+            resetPasswordToken: 'untrusted',
+            resetPasswordExpires: '2099-01-01',
+            image: 'untrusted-url',
+            $set: { role: 'admin' }
+        },
+        file: { path: 'new-image' }
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(receivedUpdate, {
+        id: 'user-id',
+        data: { name: 'Updated name', email: 'user@example.com', image: 'new-image' },
+        options: { new: true, runValidators: true }
+    });
+});
+
+test('login and password recovery look up normalized email addresses', async (t) => {
+    const lookups = [];
+    t.mock.method(User, 'findOne', async (query) => {
+        lookups.push(query);
+        return null;
+    });
+    const loginResponse = createResponse();
+    await login({ body: { email: ' User@Example.com ', password: 'test-password' } }, loginResponse);
+    assert.equal(loginResponse.statusCode, 400);
+
+    const resetResponse = createResponse();
+    await forgotPassword({ body: { email: ' User@Example.com ' } }, resetResponse);
+    assert.equal(resetResponse.statusCode, 200);
+    assert.deepEqual(lookups, [
+        { email: 'user@example.com' },
+        { email: 'user@example.com' }
+    ]);
+});
+
+test('rejects non-string and blank emails without running account lookups', async (t) => {
+    let calls = 0;
+    t.mock.method(User, 'findOne', async () => { calls++; return null; });
+    for (const email of [{ $ne: null }, '   ']) {
+        const loginResponse = createResponse();
+        await login({ body: { email, password: 'test-password' } }, loginResponse);
+        assert.equal(loginResponse.statusCode, 400);
+        const resetResponse = createResponse();
+        await forgotPassword({ body: { email } }, resetResponse);
+        assert.equal(resetResponse.statusCode, 400);
+    }
+    assert.equal(calls, 0);
+});
+
+test('profile update rejects blank email before writing to the database', async (t) => {
+    t.mock.method(User, 'findById', () => ({ select: async () => ({ _id: 'user-id' }) }));
+    const res = createResponse();
+    await updateUser({
+        params: { id: 'user-id' },
+        user: { _id: 'user-id', role: 'user' },
+        body: { email: '   ' }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body, /Email is required/);
 });

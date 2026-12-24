@@ -9,6 +9,9 @@ const { generateToken } = require('../../utils/jwt');
 const { deleteFile } = require('../../utils/deleteFile');
 const { sendResetPasswordEmail } = require('../../utils/sendResetPasswordEmail');
 
+// Use the same email representation for account creation and lookup.
+const normalizeEmail = (email) => typeof email === 'string' ? email.trim().toLowerCase() : '';
+
 
 /* --------------------------------------------------------- */
 
@@ -35,12 +38,7 @@ const register = async (req, res) => {
     try {
 
         // Validate and normalize email before creating the user
-        if (!req.body.email || typeof req.body.email !== "string") {
-            await rollbackUploadedUserImage(req.file);
-            return res.status(400).json("Error: Email is required");
-        }
-
-        const normalizedEmail = req.body.email.trim().toLowerCase();
+        const normalizedEmail = normalizeEmail(req.body.email);
 
         if (!normalizedEmail) {
             await rollbackUploadedUserImage(req.file);
@@ -88,7 +86,12 @@ const register = async (req, res) => {
  */
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { password } = req.body;
+        const email = normalizeEmail(req.body.email);
+        if (!email || typeof password !== 'string' || !password) {
+            return res.status(400).json("Error: Invalid email or password");
+        }
+
         const user = await User.findOne({ email });
 
         if (!user) {
@@ -115,7 +118,7 @@ const login = async (req, res) => {
 const forgotPassword = async (req, res) => {
     try {
 
-        const { email } = req.body;
+        const email = normalizeEmail(req.body.email);
 
         if (!email) {
             return res.status(400).json({
@@ -347,6 +350,7 @@ const updateUser = async (req, res) => {
         const isSameUser = req.user._id.toString() === id;
 
         if (!isAdmin && !isSameUser) {
+            await rollbackUploadedUserImage(req.file);
             return res.status(403).json("Error: Forbidden - Users can only update their own account");
         }
 
@@ -361,10 +365,22 @@ const updateUser = async (req, res) => {
             return res.status(404).json("Error: User not found");
         }
 
-        const updateData = { ...req.body };
-        delete updateData.role; // Remove role from the request body to prevent unauthorized role changes
-        delete updateData.assignedCases; // Prevent users from assigning cases to themselves or others (Only Admins can assign cases)
-        delete updateData.password; // Prevent users from changing their password through this endpoint (Password change should be handled separately)
+        // Only public profile fields may be updated here. Roles, passwords,
+        // case assignments and reset tokens have their own dedicated endpoints.
+        const updateData = {};
+        for (const field of ['name', 'email']) {
+            if (Object.hasOwn(req.body, field)) {
+                if (typeof req.body[field] !== 'string') {
+                    await rollbackUploadedUserImage(req.file);
+                    return res.status(400).json(`Error: Invalid ${field}`);
+                }
+                updateData[field] = field === 'email' ? normalizeEmail(req.body[field]) : req.body[field];
+                if (field === 'email' && !updateData[field]) {
+                    await rollbackUploadedUserImage(req.file);
+                    return res.status(400).json("Error: Email is required");
+                }
+            }
+        }
 
         if (req.file) {
             updateData.image = req.file.path;
@@ -375,6 +391,11 @@ const updateUser = async (req, res) => {
             updateData,
             { new: true, runValidators: true } // Ensure the updated data adheres to the schema
         ).select('-password');
+
+        if (!updatedUser) {
+            await rollbackUploadedUserImage(req.file);
+            return res.status(404).json("Error: User not found");
+        }
 
         if (req.file && currentUser.image && currentUser.image !== updatedUser.image) {
             try {

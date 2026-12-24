@@ -77,6 +77,7 @@ const postCase = async (req, res) => {
 
     // Prevent protected relationships from being set during creation.
     delete createData.assignedTo;
+    delete createData.assignedAgents;
     delete createData.createdBy;
 
     // Validate title
@@ -287,7 +288,7 @@ const assignCaseToUser = async (req, res) => {
       userId,
       { $addToSet: { assignedCases: caseId } },
       { new: true }
-    )
+    ).select('-password');
     return res.status(200).json({
       message: 'Case assigned to user successfully',
       case: updatedCase,
@@ -331,7 +332,7 @@ const removeCaseFromUser = async (req, res) => {
       userId,
       { $pull: { assignedCases: caseId } },
       { new: true }
-    );
+    ).select('-password');
 
     return res.status(200).json({
       message: 'Case removed from user successfully',
