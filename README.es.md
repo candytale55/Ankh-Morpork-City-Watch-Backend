@@ -125,11 +125,11 @@ npm run seed
 ## Documentación del proyecto
 
 - [docs/justificacion-requisitos.md](docs/justificacion-requisitos.md) — Requisitos del proyecto y cumplimiento.
-- [docs/dev-notes.md](docs/dev-notes.md) — Decisiones técnicas, reglas de negocio y notas de implementación.
-- [docs/autenticacion-y-passwords.md](docs/autenticacion-y-passwords.md) — Flujo de login, JWT y recuperación de contraseña.
-- [docs/pruebas-manuales-insomnia.md](docs/pruebas-manuales-insomnia.md) — Guía de pruebas manuales con Insomnia.
+- [docs/dev-notes.md](docs/dev-notes.md#español) — Decisiones técnicas, reglas de negocio y notas de implementación.
+- [docs/autenticacion-y-passwords.md](docs/autenticacion-y-passwords.md#español) — Flujo de login, JWT y recuperación de contraseña.
+- [docs/pruebas-manuales-insomnia.md](docs/pruebas-manuales-insomnia.md#español) — Guía de pruebas manuales y automatizadas.
 - [docs/cambios-feedback.md](docs/cambios-feedback.md) — Correcciones aplicadas tras el feedback del proyecto.
-- [docs/README.md](docs/README.md) — Índice de documentación del proyecto.
+- [docs/README.md](docs/README.md#español) — Índice de documentación del proyecto.
 
 ## Notas de entrega
 

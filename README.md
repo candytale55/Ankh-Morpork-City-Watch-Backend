@@ -125,11 +125,11 @@ npm run seed
 ## Project Documentation
 
 - [Requirements rationale](docs/justificacion-requisitos.md) — project requirements and how they are met.
-- [Development notes](docs/dev-notes.md) — technical decisions, business rules, and implementation notes.
-- [Authentication and passwords](docs/autenticacion-y-passwords.md) — login, JWT, and password recovery flows.
-- [Insomnia manual testing guide](docs/pruebas-manuales-insomnia.md) — instructions for manually testing the API.
+- [Development notes](docs/dev-notes.md#english) — technical decisions, business rules, and implementation notes.
+- [Authentication and passwords](docs/autenticacion-y-passwords.md#english) — login, JWT, and password recovery flows.
+- [Insomnia manual testing guide](docs/pruebas-manuales-insomnia.md#english) — manual and automated API testing.
 - [Changes after feedback](docs/cambios-feedback.md) — updates made in response to project feedback.
-- [Documentation index](docs/README.md) — index of project documentation.
+- [Documentation index](docs/README.md#english) — index of project documentation.
 
 ## Delivery Notes
 
